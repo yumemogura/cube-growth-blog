@@ -255,6 +255,11 @@ footer{margin-top:26px;color:var(--muted2);font-size:12.5px;line-height:1.8}
 footer h3{color:var(--muted);font-size:13px;margin:0 0 4px}
 footer p{margin:0 0 8px}
 footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
+footer .related{margin-top:18px;background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px}
+footer .related h3{margin-bottom:6px}
+footer .related p{margin:0;font-size:13px;line-height:1.7}
+footer .related a{font-weight:800;text-decoration:none}
+footer .related a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -432,6 +437,10 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 <p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。</p>
 <p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
+<div class="related">
+<h3 data-i18n="relatedHead">関連サイト</h3>
+<p><a href="https://yumemogura.github.io/wca-performance-analyzer/" target="_blank" rel="noopener noreferrer">PB or Fluke?（WCA Performance Analyzer）</a><span data-i18n="relatedDesc"> — 大会の結果が実力かまぐれかを判定する姉妹ツール。公式結果と大会前14日間の練習記録を比べて、本番で実力を出せたかをスコアで示します。</span></p>
+</div>
 <p class="credit" data-i18n="credit">開発者 ゆめもぐら</p>
 </footer>
 
@@ -604,6 +613,8 @@ sharePbSingle: "PB単発 {t} 更新確率: {p}%（5試技中1回でも更新）"
 shareRank: "予想順位: {r}位 / {n}人",
 shareBasis: "{period}の練習記録 {n}件の実績から計算",
 shareCorr: "{s}で計算",
+relatedHead: "関連サイト",
+relatedDesc: " — 大会の結果が実力かまぐれかを判定する姉妹ツール。公式結果と大会前14日間の練習記録を比べて、本番で実力を出せたかをスコアで示します。",
 credit: "開発者 ゆめもぐら"
 },
 en: {
@@ -761,6 +772,8 @@ sharePbSingle: "PB single {t} update chance: {p}% (at least once in 5 attempts)"
 shareRank: "Predicted rank: #{r} / {n}",
 shareBasis: "Computed from {n} practice records ({period})",
 shareCorr: "Computed with {s}",
+relatedHead: "Related site",
+relatedDesc: " — A sister tool that judges whether a competition result was skill or a fluke. It compares your official results with your 14 days of practice before the competition and scores how well you performed under pressure.",
 credit: "Developed by yumemogura"
 }
 };
