@@ -558,7 +558,7 @@ corrFetchFail: "公式結果の取得に失敗しました。通信環境を確�
 corrScoreEvent: "PB or Fluke? スコア {s}（{ev}）", corrScoreOverall: "PB or Fluke? スコア {s}（全体）",
 corrScoreNone: "PB or Fluke? スコアなし",
 corrDetail: "{head}／シフト {shift}秒 / ばらつき ×{spread}",
-corrDetailFull: "{summary} — {scorePart}／手動補正 {manual} を、プール平均 {mean}・標準偏差 {sd} 秒に変換式どおり適用しました。",
+corrDetailFull: "{summary} — 手動補正 {manual} を、プール平均 {mean}・標準偏差 {sd} 秒に変換式どおり適用しました。",
 corrManualNone: "未入力", overallLabel: "全体", cellsUnit: "件",
 flukeMeta: "WCA ID： {id} ／ 計算日時： {when}。補正ONのとき、種目ごとに自動で使われます。",
 periodFull: "全期間", periodDays: "今日から{d}日間",
@@ -684,7 +684,7 @@ corrFetchFail: "Failed to fetch official results. Check your connection or try a
 corrScoreEvent: "PB or Fluke? score {s} ({ev})", corrScoreOverall: "PB or Fluke? score {s} (overall)",
 corrScoreNone: "No PB or Fluke? score",
 corrDetail: "{head} / shift {shift}s / spread ×{spread}",
-corrDetailFull: "{summary} — {scorePart} / manual {manual}, applied to pool mean {mean} and SD {sd}s exactly as the formula states.",
+corrDetailFull: "{summary} — manual {manual}, applied to pool mean {mean} and SD {sd}s exactly as the formula states.",
 corrManualNone: "not set", overallLabel: "Overall", cellsUnit: "",
 flukeMeta: "WCA ID: {id} / computed: {when}. Applied per event while correction is ON.",
 periodFull: "All time", periodDays: "Last {d} days from today",
@@ -1445,11 +1445,7 @@ else head = t("corrScoreNone");
 return t("corrDetail", { head: head, shift: s, spread: corr.spread.toFixed(2) });
 }
 function corrDetailText(corr){
-var scorePart;
-if (corr.scoreOrigin === "event") scorePart = t("corrScoreEvent", { s: fmtScore(corr.score), ev: eventName(corr.eventId) });
-else if (corr.scoreOrigin === "overall") scorePart = t("corrScoreOverall", { s: fmtScore(corr.score) });
-else scorePart = t("corrScoreNone");
-return t("corrDetailFull", { summary: corrSummaryText(corr), scorePart: scorePart,
+return t("corrDetailFull", { summary: corrSummaryText(corr),
 manual: corr.manualPct!== null? (corr.manualPct >= 0? "+": "") + corr.manualPct + "%": t("corrManualNone"),
 mean: fmtTime(corr.stats.mean), sd: corr.stats.sd.toFixed(2) });
 }
@@ -1936,8 +1932,8 @@ selectedEventId = eventId;
 document.querySelectorAll("#overviewBody tr").forEach(function(tr){
 tr.classList.toggle("selected", tr.getAttribute("data-event") === eventId);
 });
-renderDetail();
 updateCorrStatus();
+renderDetail();
 }
 
 /* ================= 種目詳細 ================= */
@@ -2032,16 +2028,16 @@ var hasPbRes =!!(s.pb && s.pbRes);
 $("pbAvgLabel").textContent = t("pbAvgProbFmt", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
 setBox("pbAvgBox", "pbAvgPct", "pbAvgSub",
 hasPbRes? s.pbRes.avgProb: (s.hasPool && s.pb &&!s.pb.avgCs? null: null),
-hasPbRes && s.pbRes.avgProb!== null? t("pbAvgSub", { f: fmtAvg === "mo3"? "Mo3": "Ao5", t: fmtTime(s.pb.avgCs / 100), total: s.pbRes.avgEv.total, hit: s.pbRes.avgEv.hit }): "");
+hasPbRes && s.pbRes.avgProb!== null && s.pbRes.avgEv? t("pbAvgSub", { f: fmtAvg === "mo3"? "Mo3": "Ao5", t: fmtTime(s.pb.avgCs / 100), total: s.pbRes.avgEv.total, hit: s.pbRes.avgEv.hit }): "");
 if (!hasPbRes || s.pbRes.avgProb === null) $("pbAvgBox").style.display = s.pb? "none": "none";
 setBox("pbSingleBox", "pbSinglePct", "pbSingleSub",
 hasPbRes? s.pbRes.singleProb: null,
-hasPbRes && s.pbRes.singleProb!== null? t("pbSingleSub", { t: fmtTime(s.pb.singleCs / 100), n: s.pbRes.singleEv.n, hit: s.pbRes.singleEv.hit }): "");
+hasPbRes && s.pbRes.singleProb!== null && s.pbRes.singleEv? t("pbSingleSub", { t: fmtTime(s.pb.singleCs / 100), n: s.pbRes.singleEv.n, hit: s.pbRes.singleEv.hit }): "");
 $("pbSingleLabel").textContent = t("pbSingleProb");
 $("cutoffLabel").textContent = t("cutoffProbLabel");
 setBox("cutoffBox", "cutoffPct", "cutoffSub",
 s.cutoffProb,
-s.cutoff? t("cutoffSub", { t: fmtTime(s.cutoff.sec), n: s.cutoff.n, c: s.cutoffEv.n, h: s.cutoffEv.hit }): "");
+(s.cutoff && s.cutoffEv)? t("cutoffSub", { t: fmtTime(s.cutoff.sec), n: s.cutoff.n, c: s.cutoffEv.n, h: s.cutoffEv.hit }): "");
 /* PB未取得・カットオフなしの案内は exp-grid と summary で伝えるため、該当ボックスは隠す */
 /* 予想順位ボックス */
 var rankBox = $("rankBox");
@@ -2074,7 +2070,7 @@ if (s.corr.on) summary += " " + t("corrAppliedNote");
 }
 $("summarySentence").textContent = summary;
 var corrNote = $("corrResultNote");
-if (s.corr.on && s.corr.stats){
+if (s.hasPool && s.corr.on && s.corr.stats){
 corrNote.textContent = corrDetailText(s.corr);
 corrNote.classList.add("show");
 } else { corrNote.textContent = ""; corrNote.classList.remove("show");}
