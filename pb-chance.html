@@ -147,13 +147,16 @@ select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;pad
 .ev-block .ev-name{font-weight:800;font-size:17.5px;line-height:1.35}
 .ev-fmt{font-size:12.5px;color:var(--muted2);white-space:nowrap}
 .ev-row{display:flex;gap:6px 10px;align-items:baseline;flex-wrap:wrap;padding:3.5px 0}
-.ev-k{flex:0 0 5.4em;font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
-.ev-v{font-size:15.5px;display:inline-flex;align-items:baseline;gap:5px}
+.ev-k{flex:0 0 5.4em;font-size:14px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.ev-v{font-size:18px;display:inline-flex;align-items:baseline;gap:6px}
 .ev-v b{font-variant-numeric:tabular-nums;font-weight:800}
-.ev-v .ev-sub{font-size:12px;color:var(--muted2);font-weight:700}
-.ev-sep{color:var(--muted2);font-size:13px}
-.ev-note{font-size:13.5px;color:var(--muted2);font-weight:600;line-height:1.45}
+.ev-v .ev-sub{font-size:13.5px;color:var(--muted2);font-weight:700}
+.ev-sep{color:var(--muted2);font-size:15px}
+.ev-note{font-size:14.5px;color:var(--muted2);font-weight:600;line-height:1.45}
 .ev-note.warn{color:#b45309}
+/* 予想順位は大きく目立たせ、カッコ注記は小さく補助的に添える */
+.ev-rank{font-size:23px;line-height:1.3;flex-wrap:wrap;row-gap:2px}
+.ev-assume{font-size:11.5px;color:var(--muted2);font-weight:600;line-height:1.4}
 /* ---- ブロック直下の分布グラフ ---- */
 .ev-hist{margin-top:10px;border-top:1px solid var(--line-soft);padding-top:9px;cursor:default}
 .ev-hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -417,7 +420,7 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 
 <footer id="footerBlock">
 <h3 data-i18n="footerHead">計算方法と注意</h3>
-<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。</p>
+<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。</p>
 <p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
 <p class="credit" data-i18n="credit">開発者 ゆめもぐら</p>
@@ -481,7 +484,7 @@ sensTitle: "詳細：感度分析（速くなったらどうなるか）", sensH
 sensColShift: "記録プールの補正", sensColProb: "達成確率", sensColDiff: "変化",
 copyBtn: "結果テキストをコピー", copyNote: "選択中の種目の要約をコピーします。",
 footerHead: "計算方法と注意",
-footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。",
+footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。",
 footerPrivacy: "入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。",
 footerNote: "このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。",
 /* dynamic */
@@ -494,7 +497,7 @@ recordsUnit: "件", insufficient: "記録不足", noData: "—",
 cutoffFirst: "最初の{n}試技", cutoffProbLabel: "カットオフ達成確率", cutoffNone: "カットオフなし",
 pbAvgProb: "PB平均 更新確率", pbSingleProb: "PB単発 更新確率（5試技）",
 pbAvgProbFmt: "PB平均 更新確率（{f}）", rankLabel: "予想順位",
-rankOf: "{r}位 / {n}人", borderSub: "進出ボーダー {r}位のPB平均： {t}",
+rankOf: "{r}位 / {n}人", rankAssume: "（全員がPBを出すと仮定した場合）", borderSub: "進出ボーダー {r}位のPB平均： {t}",
 rankNoId: "IDを入れると表示", rankNotReg: "未登録（登録者リストにいません）",
 rankNeedComp: "—",
 hypoTitle: "タイム別の予想順位",
@@ -634,7 +637,7 @@ sensTitle: "Details: sensitivity analysis", sensHead: "Sensitivity — if everyt
 sensColShift: "Pool adjustment", sensColProb: "Chance", sensColDiff: "Change",
 copyBtn: "Copy result text", copyNote: "Copies a summary of the selected event.",
 footerHead: "How it works & notes",
-footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day.",
+footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average.",
 footerPrivacy: "Your records, favorite competitions, WCA ID, correction settings and computed comp-day scores are stored only in this browser and are never sent to or stored on a server. Storage uses this device's localStorage. The only external requests are GET requests to the official WCA API (www.worldcubeassociation.org) for competition data, official PBs and official results.",
 footerNote: "This is an unofficial fan-made tool and is not affiliated with the World Cube Association (WCA). Always check official cutoffs and advancement conditions on each competition's official page.",
 langBtn: "日本語", favLoad: "Load", favRemove: "Remove",
@@ -646,7 +649,7 @@ recordsUnit: "", insufficient: "Not enough records", noData: "—",
 cutoffFirst: "first {n} attempts", cutoffProbLabel: "Cutoff chance", cutoffNone: "No cutoff",
 pbAvgProb: "PB average update chance", pbSingleProb: "PB single update chance (5 attempts)",
 pbAvgProbFmt: "PB average update chance ({f})", rankLabel: "Predicted rank",
-rankOf: "#{r} / {n}", borderSub: "Advancement border: PB avg of #{r} is {t}",
+rankOf: "#{r} / {n}", rankAssume: " (assuming everyone matches their PB average)", borderSub: "Advancement border: PB avg of #{r} is {t}",
 rankNoId: "Enter your WCA ID to see", rankNotReg: "Not registered (not on the registrant list)",
 rankNeedComp: "—",
 hypoTitle: "Predicted rank by time",
@@ -2291,11 +2294,23 @@ blk.appendChild(brow(t("blkCutoff"), [vNote(t("cutoffNone"))]));
 /* 予想順位 行（出ない場合は理由を状態ごとに表示） */
 var rankCells;
 if (s.rankState === "rank"){
-rankCells = [vText(t("rankOf", { r: s.rank, n: s.rankTotal }), true)];
+var rankMainEl = vText(t("rankOf", { r: s.rank, n: s.rankTotal }), true);
+rankMainEl.classList.add("ev-rank");
+var rankAssumeEl = document.createElement("span");
+rankAssumeEl.className = "ev-assume";
+rankAssumeEl.textContent = t("rankAssume");
+rankMainEl.appendChild(rankAssumeEl);
+rankCells = [rankMainEl];
 if (s.borderAvgCs) rankCells.push(vNote(t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) })));
 } else if (s.rankState === "hypo"){
 var hp = s.hypoPrimary;
-rankCells = [vText(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }): t("hypoPbLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }), true)];
+var hypoMainEl = vText(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }): t("hypoPbLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }), true);
+hypoMainEl.classList.add("ev-rank");
+var hypoAssumeEl = document.createElement("span");
+hypoAssumeEl.className = "ev-assume";
+hypoAssumeEl.textContent = t("rankAssume");
+hypoMainEl.appendChild(hypoAssumeEl);
+rankCells = [hypoMainEl];
 if (hp.ties) rankCells.push(vNote(t("hypoTieNote", { n: hp.ties, r: hp.rank })));
 if (s.borderRank) rankCells.push(vNote(hp.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank })));
 rankCells.push(vNote(t("hypoInclSelf")));
