@@ -414,6 +414,16 @@ footer p{margin:0 0 8px}
 <div id="seedTableWrap"></div>
 </div>
 
+<div class="seed-box" id="hypoBox" style="display:none">
+<div class="line" style="font-weight:800" data-i18n="hypoTitle">タイム別の予想順位</div>
+<div class="line" id="hypoExpLine"></div>
+<div class="line" id="hypoPbLine"></div>
+<label class="field" for="hypoTimeInput" data-i18n="hypoInputLabel">タイムを入れて予想順位を見る（平均）</label>
+<input type="text" id="hypoTimeInput" inputmode="decimal" placeholder="18.50 / 1:05.67" autocomplete="off" />
+<div class="line" id="hypoCustomLine" style="margin-top:6px"></div>
+<p class="hint" id="hypoNote" style="margin-bottom:0"></p>
+</div>
+
 <div id="histArea">
 <div class="hist-cap" id="histSingleCap"></div>
 <canvas class="hist" id="histSingle" width="800" height="220"></canvas>
@@ -527,6 +537,20 @@ pbAvgProbFmt: "PB平均 更新確率（{f}）", rankLabel: "予想順位",
 rankOf: "{r}位 / {n}人", borderSub: "進出ボーダー {r}位のPB平均： {t}",
 rankNoId: "IDを入れると表示", rankNotReg: "未登録（登録者リストにいません）",
 rankNeedComp: "—",
+hypoTitle: "タイム別の予想順位",
+hypoExpLine: "期待平均 {t} なら {r}位／{n}人中",
+hypoPbLine: "PB平均 {t} なら {r}位／{n}人中",
+hypoCustomLine: "入力タイム {t} なら {r}位／{n}人中",
+hypoTieNote: "同タイム {n}人（{r}位タイ相当）",
+hypoAdvIn: "上位{n}名に入る位置", hypoAdvOut: "上位{n}名には届かない位置",
+hypoInclSelf: "自分含む",
+hypoInputLabel: "タイムを入れて予想順位を見る（平均）",
+hypoBadTime: "タイムとして読み取れませんでした（例： 18.50 / 1:05.67）",
+hypoUseInput: "下の入力欄にタイムを入れると順位が出ます",
+hypoUnavailable: "順位を出すためのタイム（期待平均・PB平均）がありません",
+hypoNote: "登録者 {n} 人のPB平均と比べた順位です。順位の人数には自分を含みます。",
+summaryHypoExp: " 期待平均で見た予想順位は {r}位 / {n}人です。",
+summaryHypoPb: " PB平均で見た予想順位は {r}位 / {n}人です。",
 pbNotFetched: "WCA IDで公式PBを取得すると表示されます",
 pbNoAvg: "PB平均の記録なし", pbNoSingle: "PB単発の記録なし",
 pbAvgSub: "公式PB{f} {t} を下回る確率（実際の{f} {total}個中{hit}個が未満）",
@@ -656,6 +680,20 @@ pbAvgProbFmt: "PB average update chance ({f})", rankLabel: "Predicted rank",
 rankOf: "#{r} / {n}", borderSub: "Advancement border: PB avg of #{r} is {t}",
 rankNoId: "Enter your WCA ID to see", rankNotReg: "Not registered (not on the registrant list)",
 rankNeedComp: "—",
+hypoTitle: "Predicted rank by time",
+hypoExpLine: "Expected average {t} → #{r} of {n}",
+hypoPbLine: "PB average {t} → #{r} of {n}",
+hypoCustomLine: "Time {t} → #{r} of {n}",
+hypoTieNote: "{n} tied at the same time (tied for #{r})",
+hypoAdvIn: "Inside the top {n}", hypoAdvOut: "Outside the top {n}",
+hypoInclSelf: "incl. you",
+hypoInputLabel: "Enter a time to see the predicted rank (average)",
+hypoBadTime: "Couldn't read that time (e.g. 18.50 / 1:05.67)",
+hypoUseInput: "Enter a time in the box below to see your rank",
+hypoUnavailable: "No time available to place you (no expected average or PB average)",
+hypoNote: "Ranked against the PB averages of the {n} registered competitors. The headcount includes you.",
+summaryHypoExp: " Predicted rank by expected average: #{r} of {n}.",
+summaryHypoPb: " Predicted rank by PB average: #{r} of {n}.",
 pbNotFetched: "Fetch official PBs with your WCA ID to see this",
 pbNoAvg: "No PB average on record", pbNoSingle: "No PB single on record",
 pbAvgSub: "Chance of beating official PB {f} {t} ({hit} of {total} real {f} values were below)",
@@ -1709,6 +1747,7 @@ var currentSeeding = {}; /* {eventId: [{name, wcaId, avgCs, singleCs}]} */
 var currentAcceptedIds = {}; /* accepted な登録者の WCA ID（大文字）→ true。順位が出ない理由の切り分けに使う */
 var currentSeedingHasData = false; /* WCIFに accepted な登録者が1人でもいるか（いなければ「順位データなし」） */
 var selectedEventId = null;
+var hypoCustomByEvent = {}; /* 種目ごとの任意タイム入力（このセッション内だけ保持） */
 function buildSeeding(wcif){
 var out = {};
 var persons = (Array.isArray(wcif.persons)? wcif.persons: []).filter(function(p){
@@ -1777,11 +1816,24 @@ return { format: rd.format, cutoff: rd.cutoff || null, advancementCondition: rd.
 };
 }).filter(function(e){ return e.rounds.length > 0;});
 selectedEventId = currentWcifEvents.length? currentWcifEvents[0].eventId: null;
+hypoCustomByEvent = {};
 renderOverview();
 $("sec-result").scrollIntoView({ behavior: "smooth", block: "start"});
 }
 
 /* ================= 種目ごとの集計 ================= */
+/* 予想順位（登録者リストにいない場合）：自分のタイムをPB平均としてシーディング表に割り込ませたときの順位。
+   順位 = 自分より速いPB平均を持つ登録者の人数 + 1。同タイムの登録者は順位には含めず、人数だけ ties で返す。
+   PB平均を持たない登録者は「自分より速い」とは数えない（シーディング順でも平均保持者の後ろに並ぶため） */
+function hypoRankFor(list, timeCs){
+var faster = 0, ties = 0;
+list.forEach(function(p){
+if (p.avgCs === null || p.avgCs === undefined) return;
+if (p.avgCs < timeCs) faster++;
+else if (p.avgCs === timeCs) ties++;
+});
+return { rank: faster + 1, ties: ties, total: list.length + 1, timeCs: timeCs };
+}
 function attemptsForFormat(fmt){
 if (fmt === "a") return 5;
 if (fmt === "m") return 3;
@@ -1803,7 +1855,8 @@ hasPool: hasPool, poolCount: pool.length,
 expSingle: { value: null, blocks: 0 }, expAvg: { value: null, count: 0 },
 cutoff: null, cutoffProb: null, cutoffEv: null,
 pb: null, pbRes: null,
-rank: null, rankTotal: 0, rankState: "noid", borderAvgCs: null, mySeed: null
+rank: null, rankTotal: 0, rankState: "noid", borderAvgCs: null, mySeed: null,
+hypoExp: null, hypoPb: null, hypoPrimary: null
 };
 if (hasPool){
 out.expSingle = expectedSingle(effPool, attemptsForFormat(r1.format));
@@ -1836,8 +1889,22 @@ for (var i = 0; i < list.length; i++){
 if (list[i].wcaId && String(list[i].wcaId).toUpperCase() === me){ out.rank = i + 1; out.mySeed = list[i]; break;}
 }
 }
-/* 予想順位が出ない理由の切り分け（「—」で済ませない） */
-out.rankState = !me? "noid": (!currentSeedingHasData? "nodata": (out.rank? "rank": (currentAcceptedIds[me]? "nopb": "notreg")));
+/* 登録者リストにいない種目は、期待平均／PB平均を割り込ませた予想順位を出す。
+   期待平均ベースは練習プールとシーディングだけで計算できるため、WCA IDが無くても出せる */
+if (!out.rank && list.length){
+if (hasPool && out.expAvg.value!== null && out.expAvg.value!== undefined){
+out.hypoExp = hypoRankFor(list, Math.round(out.expAvg.value * 100));
+}
+if (rec && rec.avgCs){
+out.hypoPb = hypoRankFor(list, rec.avgCs);
+}
+out.hypoPrimary = out.hypoExp || out.hypoPb;
+}
+/* 予想順位が出ない理由の切り分け（「—」で済ませない）。順位が出せる場合は理由表記を付けない */
+out.rankState = out.rank? "rank":
+(!currentSeedingHasData ||!list.length)? "nodata":
+out.hypoPrimary? "hypo":
+(!me? "notime": (currentAcceptedIds[me]? "nopb": "notreg"));
 var adv = r1.advancementCondition;
 if (adv && adv.type === "ranking" && typeof adv.level === "number" && list.length){
 var br = Math.min(adv.level, list.length);
@@ -2003,7 +2070,13 @@ var rankCells;
 if (s.rankState === "rank"){
 rankCells = [vText(t("rankOf", { r: s.rank, n: s.rankTotal }), true)];
 if (s.borderAvgCs) rankCells.push(vNote(t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) })));
-} else if (s.rankState === "noid") rankCells = [vNote(t("rankNoId"))];
+} else if (s.rankState === "hypo"){
+var hp = s.hypoPrimary;
+rankCells = [vText(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }): t("hypoPbLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }), true)];
+if (hp.ties) rankCells.push(vNote(t("hypoTieNote", { n: hp.ties, r: hp.rank })));
+if (s.borderRank) rankCells.push(vNote(hp.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank })));
+rankCells.push(vNote(t("hypoInclSelf")));
+} else if (s.rankState === "notime") rankCells = [vNote(t("insufficient"))];
 else if (s.rankState === "nodata") rankCells = [vNote(t("rankNoData"))];
 else if (s.rankState === "nopb") rankCells = [vNote(t("rankNoPb"))];
 else rankCells = [vNote(t("rankNotReg"))];
@@ -2138,14 +2211,24 @@ $("rankValue").style.fontSize = "clamp(30px,8vw,44px)";
 $("rankValue").textContent = t("rankOf", { r: s.rank, n: s.rankTotal });
 $("rankSub").textContent = (s.mySeed? t("seedMyPbAvg") + (s.mySeed.avgCs? fmtCs(s.mySeed.avgCs): t("seedNoRecord")): "") +
 (s.borderAvgCs? " · " + t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) }): "");
+} else if (s.rankState === "hypo"){
+var hp2 = s.hypoPrimary;
+$("rankValue").style.fontSize = "clamp(30px,8vw,44px)";
+$("rankValue").textContent = t("rankOf", { r: hp2.rank, n: hp2.total });
+var rsub = s.hypoExp? t("hypoExpLine", { t: fmtCs(hp2.timeCs), r: hp2.rank, n: hp2.total }): t("hypoPbLine", { t: fmtCs(hp2.timeCs), r: hp2.rank, n: hp2.total });
+if (hp2.ties) rsub += " · " + t("hypoTieNote", { n: hp2.ties, r: hp2.rank });
+if (s.borderRank) rsub += " · " + (hp2.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank }));
+$("rankSub").textContent = rsub;
 } else {
 /* 順位が付かない場合も理由を状態ごとに表示する（ボックス自体は隠さない） */
 $("rankValue").style.fontSize = "clamp(16px,4.6vw,21px)";
 $("rankValue").textContent =
-s.rankState === "noid"? t("rankNoId"):
+s.rankState === "notime"? t("insufficient"):
 s.rankState === "nodata"? t("rankNoData"):
 s.rankState === "nopb"? t("rankNoPb"): t("rankNotReg");
-$("rankSub").textContent = s.rankState === "notreg" && currentWcaId()? t("seedNotFound", { id: currentWcaId() }): "";
+$("rankSub").textContent =
+s.rankState === "notime"? t("hypoUseInput"):
+(s.rankState === "notreg" && currentWcaId()? t("seedNotFound", { id: currentWcaId() }): "");
 }
 /* 期待値グリッド */
 $("expSingleVal").textContent = s.hasPool && s.expSingle.value!== null? fmtTime(s.expSingle.value): "—";
@@ -2163,6 +2246,7 @@ if (s.cutoffProb!== null && s.cutoffProb!== undefined) summary += t("summaryCut"
 if (hasPbRes && s.pbRes.avgProb!== null) summary += t("summaryPbAvg", { p: (s.pbRes.avgProb * 100).toFixed(1) });
 if (hasPbRes && s.pbRes.singleProb!== null) summary += t("summaryPbSingle", { p: (s.pbRes.singleProb * 100).toFixed(1) });
 if (s.rank) summary += t("summaryRank", { r: s.rank, n: s.rankTotal });
+else if (s.rankState === "hypo" && s.hypoPrimary) summary += s.hypoExp? t("summaryHypoExp", { r: s.hypoPrimary.rank, n: s.hypoPrimary.total }): t("summaryHypoPb", { r: s.hypoPrimary.rank, n: s.hypoPrimary.total });
 if (s.corr.on) summary += " " + t("corrAppliedNote");
 }
 $("summarySentence").textContent = summary;
@@ -2173,6 +2257,8 @@ corrNote.classList.add("show");
 } else { corrNote.textContent = ""; corrNote.classList.remove("show");}
 /* シーディング */
 renderSeedBox(s);
+/* タイム別の予想順位（登録者リストにいない種目） */
+renderHypoBox(s);
 /* ヒストグラム */
 var histArea = $("histArea");
 if (!s.hasPool){ histArea.style.display = "none";}
@@ -2239,8 +2325,13 @@ var me = currentWcaId();
 var myLine = $("seedMyLine");
 var borderLine = $("seedBorderLine");
 borderLine.textContent = "";
-if (!me){
-myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("seedNoId");
+if (s.rankState === "hypo" && s.hypoPrimary){
+var hp3 = s.hypoPrimary;
+myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " +
+(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp3.timeCs), r: hp3.rank, n: hp3.total }): t("hypoPbLine", { t: fmtCs(hp3.timeCs), r: hp3.rank, n: hp3.total })) +
+(hp3.ties? " · " + t("hypoTieNote", { n: hp3.ties, r: hp3.rank }): "");
+} else if (!me){
+myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("hypoUnavailable");
 } else if (s.rank){
 myLine.innerHTML = "";
 myLine.appendChild(document.createTextNode(t("seedMine")));
@@ -2294,6 +2385,57 @@ scroll.appendChild(table);
 det.appendChild(scroll);
 wrap.appendChild(det);
 }
+
+/* ================= タイム別の予想順位（詳細パネル） =================
+   登録者リストにいない種目だけに出す。期待平均ベースと任意タイムはWCA IDなしでも動く。
+   PB平均ベースの行は、公式PBを取得済み（＝PB平均がある）のときだけ出す */
+function hypoLineText(kind, h){
+return t(kind === "exp"? "hypoExpLine": "hypoPbLine", { t: fmtCs(h.timeCs), r: h.rank, n: h.total });
+}
+function hypoExtraText(h, s){
+var bits = [];
+if (h.ties) bits.push(t("hypoTieNote", { n: h.ties, r: h.rank }));
+if (s.borderRank) bits.push(h.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank }));
+return bits.join(" · ");
+}
+function renderHypoBox(s){
+var box = $("hypoBox");
+var list = currentSeeding[s.eventId] || [];
+if (!currentComp || s.rank ||!list.length){ box.style.display = "none"; return;}
+box.style.display = "block";
+function fillLine(elId, kind, h){
+var el = $(elId);
+if (!h){ el.style.display = "none"; el.textContent = ""; return;}
+el.style.display = "";
+var extra = hypoExtraText(h, s);
+el.textContent = hypoLineText(kind, h) + (extra? " · " + extra: "");
+}
+fillLine("hypoExpLine", "exp", s.hypoExp);
+fillLine("hypoPbLine", "pb", s.hypoPb);
+var input = $("hypoTimeInput");
+var saved = hypoCustomByEvent[s.eventId] || "";
+if (input.value!== saved) input.value = saved;
+$("hypoNote").textContent = t("hypoNote", { n: list.length });
+updateHypoCustom(s);
+}
+function updateHypoCustom(s){
+var lineEl = $("hypoCustomLine");
+if (!lineEl) return;
+var list = currentSeeding[s.eventId] || [];
+var raw = ($("hypoTimeInput").value || "").trim();
+if (!raw ||!list.length){ lineEl.textContent = ""; return;}
+var sec = parseTimeText(raw);
+if (!isFinite(sec) || sec <= 0){ lineEl.textContent = t("hypoBadTime"); return;}
+var h = hypoRankFor(list, Math.round(sec * 100));
+var extra = hypoExtraText(h, s);
+lineEl.textContent = t("hypoCustomLine", { t: fmtTime(sec), r: h.rank, n: h.total }) + (extra? " · " + extra: "");
+}
+$("hypoTimeInput").addEventListener("input", function(){
+if (!selectedEventId) return;
+hypoCustomByEvent[selectedEventId] = $("hypoTimeInput").value;
+var s = lastSummaries[selectedEventId];
+if (s) updateHypoCustom(s);
+});
 
 /* ================= 結果コピー ================= */
 function buildShareText(){
