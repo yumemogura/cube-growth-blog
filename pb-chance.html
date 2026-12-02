@@ -384,7 +384,7 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 <button type="button" class="corr-toggle-btn" id="corrToggleBtn" disabled data-i18n="corrToggleOff">本番強さ補正 OFF</button>
 </div>
 <div class="period-wrap">
-<label for="recentSelect" data-i18n="periodLabel">使う記録（今日から）</label>
+<label for="recentSelect" data-i18n="periodLabel">使う練習記録（今日から）</label>
 <select id="recentSelect">
 <option value="7" data-i18n="period7">直近 7 日間</option>
 <option value="14" selected data-i18n="period14">直近 14 日間</option>
@@ -470,7 +470,7 @@ favEmpty: "まだお気に入りはありません。検索結果や読み込ん
 step3Title: "結果", step3Desc: "記録と大会がそろうと、全種目の一覧が出ます。",
 corrBarTitle: "本番強さ補正", pbFetchBtn: "公式PBを取得",
 corrToggleOff: "本番強さ補正 OFF", corrToggleOn: "本番強さ補正 ON",
-periodLabel: "使う記録（今日から）", period7: "直近 7 日間", period14: "直近 14 日間", period30: "直近 30 日間", period90: "直近 90 日間", periodAll: "全期間",
+periodLabel: "使う練習記録（今日から）", period7: "直近 7 日間", period14: "直近 14 日間", period30: "直近 30 日間", period90: "直近 90 日間", periodAll: "全期間",
 auxCorrTitle: "補助設定： 手動の悪化率（任意）", auxCorrLabel: "本番では平均が ○% 悪化する",
 auxCorrHint: "補正ONのとき、スコア分の補正への追加として効きます（空欄なら追加なし）。変換式： 各タイム t を t' = 平均 + (t − 平均) × ばらつき倍率 + シフト量 に変換。シフト量 ＝ −スコア × 標準偏差 × 0.25 ＋ 平均 × 悪化率 ÷ 100。ばらつき倍率 ＝ 1 + max(0, −スコア) × 0.15。DNFは変換しません。",
 flukeColEvent: "種目", flukeColScore: "本番力スコア", flukeColCells: "評価件数",
@@ -485,7 +485,7 @@ rankNoDataEventNoPb: "その種目のサイクシートなし（登録者のPB�
 rankRegOpens: "申込開始： {d}",
 overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。",
 overviewEmpty: "まだ大会が選ばれていません。ステップ2で大会を選んでください。",
-expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う記録",
+expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う練習記録",
 legendFast: "ラインより速い記録", legendSlow: "ラインより遅い記録", legendCut: "カットオフ", legendPb: "PB",
 legendFast2: "PB平均より速い記録", legendSlow2: "PB平均より遅い記録", legendPbAvg: "PB平均ライン", legendTl: "制限時間",
 sensTitle: "詳細：感度分析（速くなったらどうなるか）", sensHead: "感度分析 — もし全体が速くなったら",
@@ -627,7 +627,7 @@ favEmpty: "No favorites yet. Tap ☆ on a search result or a loaded competition 
 step3Title: "Results", step3Desc: "Once your records and a competition are ready, the all-events list appears.",
 corrBarTitle: "Competition-day strength correction", pbFetchBtn: "Fetch official PBs",
 corrToggleOff: "Correction OFF", corrToggleOn: "Correction ON",
-periodLabel: "Records to use (from today)", period7: "Last 7 days", period14: "Last 14 days", period30: "Last 30 days", period90: "Last 90 days", periodAll: "All time",
+periodLabel: "Practice records to use (from today)", period7: "Last 7 days", period14: "Last 14 days", period30: "Last 30 days", period90: "Last 90 days", periodAll: "All time",
 auxCorrTitle: "Advanced: manual slowdown % (optional)", auxCorrLabel: "My average is ○% slower on competition day",
 auxCorrHint: "When correction is ON, this adds to the score-based shift (blank = no addition). Formula: each time t becomes t' = mean + (t − mean) × spread + shift. Shift = −score × SD × 0.25 + mean × slowdown% ÷ 100. Spread = 1 + max(0, −score) × 0.15. DNFs are not transformed.",
 flukeColEvent: "Event", flukeColScore: "Comp-day score", flukeColCells: "Evaluations",
@@ -642,7 +642,7 @@ rankNoDataEventNoPb: "No psych sheet for this event (no PB data for its entrants
 rankRegOpens: "Registration opens: {d}",
 overviewNote: "Expected single: the average of the best time in each block of attempts (block size = the round's number of attempts). Expected average: the mean of your actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Each event's distribution chart appears right below it — switch between single and average.",
 overviewEmpty: "No competition selected yet. Pick one in step 2.",
-expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Records used",
+expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Practice records used",
 legendFast: "Faster than the line", legendSlow: "Slower than the line", legendCut: "Cutoff", legendPb: "PB",
 legendFast2: "Faster than PB average", legendSlow2: "Slower than PB average", legendPbAvg: "PB average line", legendTl: "Time limit",
 sensTitle: "Details: sensitivity analysis", sensHead: "Sensitivity — if everything got faster",
@@ -827,7 +827,7 @@ el.className = "msg show " + (kind || "info");
 }
 function hideMsg(el){ el.className = "msg"; el.textContent = "";}
 
-/* ================= 期間（使う記録） ================= */
+/* ================= 期間（使う練習記録） ================= */
 function periodDays(){
 var v = $("recentSelect").value;
 return v === "all"? null: parseInt(v, 10);
@@ -1379,7 +1379,7 @@ var perEvent = {};
 var all = [];
 /* PB or Fluke? 本家の方式：評価窓は各公式大会ごとに「大会前14日間」で固定する。
    窓は大会日の14日前 00:00 〜 大会日前日いっぱい（大会日 00:00 未満）。
-   「使う記録」の期間フィルタ（今日基準）とは別物で、そちらは変えない */
+   「使う練習記録」の期間フィルタ（今日基準）とは別物で、そちらは変えない */
 compDates = compDates || {};
 results.forEach(function(r){
 if (!r) return;
