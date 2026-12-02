@@ -163,6 +163,13 @@ table.rounds th{ background:var(--bg2); color:var(--muted); font-size:12px; lett
 table.rounds tr:last-child td{ border-bottom:none;}
 table.rounds td.num{ font-variant-numeric:tabular-nums; white-space:nowrap;}
 table.rounds .use-btn{ white-space:nowrap;}
+select.batch-session-select{ min-width:168px; max-width:230px; font-size:13px; padding:7px 9px;}
+.batch-controls{ margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.batch-note{ font-size:13px; color:var(--muted);}
+#batchResult{ margin-top:14px;}
+#batchResult h3{ margin:0 0 4px; font-size:16px; font-weight:800;}
+#batchResult .prob{ font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap;}
+#batchResult .status{ color:var(--muted); white-space:nowrap;}
 
 .sim-grid{ display:grid; gap:0 14px;}
 @media (min-width:640px){.sim-grid{ grid-template-columns:1fr 1fr;}}
@@ -392,13 +399,18 @@ footer p{ margin:0 0 8px;}
 <th>カットオフ</th>
 <th>制限時間</th>
 <th>次ラウンド進出条件</th>
-<th></th>
+<th>使うセッション</th>
 </tr>
 </thead>
 <tbody id="roundsBody"></tbody>
 </table>
 </div>
-<p class="hint">「このカットオフを使う」を押すと、その目標がステップ3で計算できるようになります。順位・割合の進出条件は確率にできないため表示のみです。</p>
+<p class="hint">使うセッションは、スクランブル種別が対応するセッションのうち、最後に使われたものへ自動で結びつけています。別のセッションで評価したいときは、その種目の「使うセッション」を変更してください（「評価しない」も選べます）。順位・割合の進出条件は確率にできないため表示のみです。</p>
+<div class="batch-controls">
+<button type="button" class="btn primary" id="batchRunBtn">全種目を一括評価</button>
+<span class="batch-note">連携済みの全種目について、カットオフと進出条件（タイム条件のみ）の確率をまとめて計算します（各種目2,000回）。使う記録はステップ1の「使う記録」設定に従います。</span>
+</div>
+<div id="batchResult" aria-live="polite"></div>
 </div>
 </div>
 
@@ -710,11 +722,15 @@ if (!/^session\d+$/.test(k)) continue;
 var arr = obj[k];
 if (!Array.isArray(arr)) continue;
 var solves = [];
+var lastUsed = 0;
 for (var i = 0; i < arr.length; i++){
 var s = csTimerEntryToSolve(arr[i]);
 if (s) solves.push(s);
+/* エントリ形式: [ [ペナルティ, ミリ秒], スクランブル, コメント, 時刻(秒) ] */
+var ts = arr[i] && typeof arr[i][3] === "number"? arr[i][3]: 0;
+if (ts > lastUsed) lastUsed = ts;
 }
-if (solves.length) sessions[k] = { solves: solves, name: names[k] || k, scr: scrs[k] || ""};
+if (solves.length) sessions[k] = { solves: solves, name: names[k] || k, scr: scrs[k] || "", lastUsed: lastUsed};
 }
 return sessions;
 }
@@ -744,7 +760,12 @@ sel.appendChild(opt);
 });
 $("sessionRow").style.display = "block";
 applySession(keys[0]);
-showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "、最初のセッション " + sessions[keys[0]].solves.length + " 件を表示しています。", "ok");
+/* 大会を先に読み込んでいた場合は、全セッション保持を受けて種目へ自動で結びつけ直す */
+if (currentWcifEvents.length){
+computeAutoLinks();
+refreshBatchSessionSelects();
+}
+showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "、最初のセッション " + sessions[keys[0]].solves.length + " 件を表示しています。全セッションは保持され、大会の種目ごとの一括評価にも使われます。", "ok");
 }catch(e){
 showMsg(msg, "読み取れませんでした。csTimerのエクスポート（.txt）の中身かどうかを確認してください。タイムだけの貼り付けは「貼り付け」タブでも読み込めます。", "err");
 }
@@ -820,6 +841,7 @@ showMsg(msg, "読み取れるタイムがありませんでした。例： 12.34
 return;
 }
 csTimerData = null;
+refreshBatchSessionSelects();
 $("sessionRow").style.display = "none";
 allSolves = res.solves;
 solveSourceLabel = "貼り付け入力";
@@ -828,13 +850,18 @@ showMsg(msg, res.solves.length + " 件を読み込みました。" + (res.skippe
 });
 $("sampleBtn").addEventListener("click", function(){
 csTimerData = null;
+refreshBatchSessionSelects();
 $("sessionRow").style.display = "none";
 allSolves = genSample();
 solveSourceLabel = "サンプル記録";
 updateStats();
 showMsg($("inputMsg"), "サンプル記録 120 件を生成しました（平均14秒台・DNF約4%）。ステップ3でそのまま計算できます。", "ok");
 });
-$("recentSelect").addEventListener("change", updateStats);
+$("recentSelect").addEventListener("change", function(){
+updateStats();
+/* 一括評価は使う記録数に依存するため、設定を変えたら結果を消して再評価を促す */
+$("batchResult").innerHTML = "";
+});
 
 /* ================= WCA 大会 ================= */
 var EVENT_NAMES = {
@@ -907,6 +934,75 @@ return f(c.start_date || c.end_date);
 }
 
 var currentComp = null; /* {id, name} */
+var currentWcif = null; /* 読み込み済みWCIF全体 */
+var currentWcifEvents = []; /* [{eventId, rounds:[{format, cutoff, advancementCondition}]}] */
+var eventSessionLink = {}; /* {eventId: sessionKey | ""} "" は評価しない/未連携 */
+
+/* 種目ID → csTimerスクランブル種別の候補（先頭が正規）。
+333fm / 333mbf は専用セッションが無いことが多いので、対応セッションが無ければ無理に結びつけず未連携にする。 */
+var EVENT_SCR_CODES = {
+"333": ["333"], "222": ["222"], "444": ["444"], "555": ["555"], "666": ["666"], "777": ["777"],
+"333oh": ["333oh"], "333bf": ["333bf"], "444bf": ["444bf"], "555bf": ["555bf"],
+"clock": ["clock"], "minx": ["minx"], "pyram": ["pyram"], "skewb": ["skewb"],
+"sq1": ["sq1"], "fto": ["fto"],
+"333fm": ["333fm"], "333mbf": ["333mbf", "333mbld", "mbld"]
+};
+function sortedSessionKeys(){
+if (!csTimerData) return [];
+return Object.keys(csTimerData).sort(function(a, b){
+return parseInt(a.replace("session", ""), 10) - parseInt(b.replace("session", ""), 10);
+});
+}
+/* その種目に対応するセッションのうち、最終利用時刻が最も新しいものを返す。無ければ "" */
+function autoLinkForEvent(eventId){
+if (!csTimerData) return "";
+var codes = EVENT_SCR_CODES[eventId] || [eventId];
+var bestKey = "", bestTs = -1;
+sortedSessionKeys().forEach(function(k){
+var sess = csTimerData[k];
+if (!sess || codes.indexOf(String(sess.scr || "")) < 0) return;
+var ts = typeof sess.lastUsed === "number"? sess.lastUsed: 0;
+if (ts > bestTs){ bestTs = ts; bestKey = k;}
+});
+return bestKey;
+}
+function computeAutoLinks(){
+eventSessionLink = {};
+currentWcifEvents.forEach(function(ev){ eventSessionLink[ev.eventId] = autoLinkForEvent(ev.eventId);});
+}
+function buildSessionSelectOptions(sel, eventId){
+sel.innerHTML = "";
+var none = document.createElement("option");
+none.value = "";
+none.textContent = csTimerData? "評価しない": "未連携（記録が未読込）";
+sel.appendChild(none);
+sortedSessionKeys().forEach(function(k){
+var sess = csTimerData[k];
+var opt = document.createElement("option");
+opt.value = k;
+var scrText = scrambleLabel(sess.scr);
+opt.textContent = scrText? sess.name + "（" + scrText + "・" + sess.solves.length + "件）": sess.name + "（" + sess.solves.length + "件）";
+sel.appendChild(opt);
+});
+sel.value = eventSessionLink[eventId] || "";
+}
+function refreshBatchSessionSelects(){
+document.querySelectorAll("select.batch-session-select").forEach(function(sel){
+buildSessionSelectOptions(sel, sel.getAttribute("data-event"));
+});
+}
+function syncEventSessionSelects(eventId){
+document.querySelectorAll("select.batch-session-select").forEach(function(sel){
+if (sel.getAttribute("data-event") === eventId) sel.value = eventSessionLink[eventId] || "";
+});
+}
+/* セッションの全記録へ、ステップ1の「使う記録」（直近N件）設定を適用する */
+function recentPoolOf(solves){
+var v = $("recentSelect").value;
+if (v === "all") return solves.slice();
+var n = parseInt(v, 10);
+return solves.slice(-n);
+}
 
 function renderCompList(comps){
 var list = $("compList");
@@ -1016,6 +1112,17 @@ function renderWcif(wcif, fallbackId){
 var id = wcif.id || fallbackId;
 var name = wcif.name || id;
 currentComp = { id: id, name: name};
+currentWcif = wcif;
+currentWcifEvents = (Array.isArray(wcif.events)? wcif.events: []).map(function(ev){
+return {
+eventId: ev.id,
+rounds: (Array.isArray(ev.rounds)? ev.rounds: []).map(function(rd){
+return { format: rd.format, cutoff: rd.cutoff || null, advancementCondition: rd.advancementCondition || null};
+})
+};
+});
+computeAutoLinks();
+$("batchResult").innerHTML = "";
 $("compDetail").style.display = "block";
 $("compDetailName").textContent = name;
 var metaBits = [];
@@ -1058,16 +1165,8 @@ tr.appendChild(td(FORMAT_NAMES[rd.format] || rd.format || "—", "num"));
 /* カットオフ */
 var cutoffTd = document.createElement("td");
 cutoffTd.className = "num";
-var cutoffBtn = null;
 if (rd.cutoff && typeof rd.cutoff.attemptResult === "number"){
 cutoffTd.textContent = fmtCs(rd.cutoff.attemptResult) + "（最初の" + rd.cutoff.numberOfAttempts + "試技）";
-cutoffBtn = document.createElement("button");
-cutoffBtn.type = "button"; cutoffBtn.className = "btn small primary use-btn"; cutoffBtn.textContent = "このカットオフを使う";
-(function(cr){
-cutoffBtn.addEventListener("click", function(){
-setTargetFromComp(cr.attemptResult / 100, "cutoff", cr.numberOfAttempts, eventName(ev.id));
-});
-})(rd.cutoff);
 } else {
 cutoffTd.textContent = "—";
 }
@@ -1084,22 +1183,12 @@ tr.appendChild(td(tlText, "num"));
 /* 進出条件 */
 var advTd = document.createElement("td");
 advTd.className = "num";
-var advBtn = null;
 if (rd.advancementCondition){
 advTd.textContent = advancementText(rd.advancementCondition);
-if (rd.advancementCondition.type === "attemptResult" && typeof rd.advancementCondition.level === "number"){
-advBtn = document.createElement("button");
-advBtn.type = "button"; advBtn.className = "btn small use-btn"; advBtn.textContent = "この条件を使う";
-(function(adv, format){
-advBtn.addEventListener("click", function(){
-var mode = format === "a"? "ao5": (format === "m"? "mo3": "single5");
-setTargetFromComp(adv.level / 100, mode, null, eventName(ev.id));
-});
-})(rd.advancementCondition, rd.format);
-} else {
+if (!(rd.advancementCondition.type === "attemptResult" && typeof rd.advancementCondition.level === "number")){
 var note = document.createElement("div");
 note.className = "hint"; note.style.marginTop = "2px";
-note.textContent = "※ 順位条件は確率化できません";
+note.textContent = "※ 順位・割合条件は確率化できません";
 advTd.appendChild(note);
 }
 } else {
@@ -1107,15 +1196,33 @@ advTd.textContent = "—";
 }
 tr.appendChild(advTd);
 
-var btnTd = document.createElement("td");
-if (cutoffBtn) btnTd.appendChild(cutoffBtn);
-if (advBtn){
-if (cutoffBtn) btnTd.appendChild(document.createElement("br"));
-advBtn.style.marginTop = cutoffBtn? "6px": "0";
-btnTd.appendChild(advBtn);
+/* 使うセッション（種目単位。同じ種目の全ラウンド行で連動する） */
+var sessTd = document.createElement("td");
+var sessSel = document.createElement("select");
+sessSel.className = "batch-session-select";
+sessSel.setAttribute("data-event", ev.id);
+sessSel.setAttribute("aria-label", eventName(ev.id) + " で使うセッション");
+buildSessionSelectOptions(sessSel, ev.id);
+(function(evId){
+sessSel.addEventListener("change", function(){
+eventSessionLink[evId] = sessSel.value;
+syncEventSessionSelects(evId);
+$("batchResult").innerHTML = "";
+});
+})(ev.id);
+sessTd.appendChild(sessSel);
+if (!csTimerData){
+var noData = document.createElement("div");
+noData.className = "hint"; noData.style.marginTop = "2px";
+noData.textContent = "csTimerファイルを読むと自動で結びつきます";
+sessTd.appendChild(noData);
+} else if (!eventSessionLink[ev.id]){
+var unlinked = document.createElement("div");
+unlinked.className = "hint"; unlinked.style.marginTop = "2px";
+unlinked.textContent = "対応セッションなし（未連携）";
+sessTd.appendChild(unlinked);
 }
-if (!cutoffBtn &&!advBtn) btnTd.textContent = "—";
-tr.appendChild(btnTd);
+tr.appendChild(sessTd);
 body.appendChild(tr);
 });
 });
@@ -1149,6 +1256,148 @@ if (mode === "mo3") return "Mo3";
 if (mode === "single5") return "5試技中のベストシングル";
 return mode;
 }
+
+/* ================= 一括評価（全種目） ================= */
+var BATCH_TRIALS = 2000;
+function batchTargetsForRound(rd){
+var targets = [];
+if (rd.cutoff && typeof rd.cutoff.attemptResult === "number"){
+targets.push({
+label: "カットオフ " + fmtCs(rd.cutoff.attemptResult) + "（最初の" + rd.cutoff.numberOfAttempts + "試技）",
+sec: rd.cutoff.attemptResult / 100, mode: "cutoff", cutoffN: rd.cutoff.numberOfAttempts
+});
+}
+var adv = rd.advancementCondition;
+if (adv && adv.type === "attemptResult" && typeof adv.level === "number"){
+var mode = adv && rd.format === "a"? "ao5": (rd.format === "m"? "mo3": "single5");
+targets.push({
+label: "進出条件 " + fmtCs(adv.level) + "（" + modeLabel(mode, null) + "）",
+sec: adv.level / 100, mode: mode, cutoffN: null
+});
+}
+return targets;
+}
+function runBatchEvaluation(){
+var box = $("batchResult");
+box.innerHTML = "";
+if (!currentWcifEvents.length){
+showMsg($("compMsg"), "先に大会を読み込んでください。", "err");
+return;
+}
+if (!csTimerData){
+var p0 = document.createElement("p");
+p0.className = "hint";
+p0.textContent = "csTimerファイルが読み込まれていないため、セッションと結びつけられません。ステップ1でcsTimerファイルを読み込んでから一括評価してください。";
+box.appendChild(p0);
+return;
+}
+var btn = $("batchRunBtn");
+btn.disabled = true; btn.textContent = "評価中…";
+setTimeout(function(){
+try{
+var corrOn = $("corrToggle").checked;
+var hasPb = pbRecords.length > 0;
+/* 種目ごとの準備（プール・補正・PB確率を種目につき1回だけ計算） */
+var prep = {};
+currentWcifEvents.forEach(function(ev){
+var key = eventSessionLink[ev.eventId] || "";
+var sess = key && csTimerData[key]? csTimerData[key]: null;
+var pool = sess? recentPoolOf(sess.solves): [];
+var enough =!!sess && pool.length >= 5 && pool.some(function(s){ return!s.dnf;});
+var effPool = null, pbRes = null;
+if (enough){
+var corr = getCorrection(pool);
+effPool = effectivePool(pool, corr);
+if (hasPb){
+var rec = null;
+pbRecords.forEach(function(r){ if (r.eventId === ev.eventId) rec = r;});
+if (rec) pbRes = simulatePB(effPool, { singleCs: rec.singleCs, avgCs: rec.avgCs, avgFormat: pbAvgFormat(ev.eventId)}, null, BATCH_TRIALS);
+}
+}
+prep[ev.eventId] = { sess: sess, pool: pool, enough: enough, effPool: effPool, pbRes: pbRes};
+});
+var rows = [];
+currentWcifEvents.forEach(function(ev){
+ev.rounds.forEach(function(rd, idx){
+batchTargetsForRound(rd).forEach(function(tg){
+rows.push({ eventId: ev.eventId, roundLabel: "R" + (idx + 1), target: tg});
+});
+});
+});
+var h = document.createElement("h3");
+h.textContent = "一括評価結果" + (currentComp? " — " + currentComp.name: "");
+box.appendChild(h);
+if (corrOn){
+var cn = document.createElement("p");
+cn.className = "hint"; cn.style.marginTop = "0";
+cn.textContent = "本番強さ補正ON：各種目のセッション記録に、詳細設定の変換式と同じ補正を適用して計算しています。";
+box.appendChild(cn);
+}
+if (!rows.length){
+var p1 = document.createElement("p");
+p1.className = "hint";
+p1.textContent = "この大会には、カットオフやタイム条件の進出条件があるラウンドがありませんでした。";
+box.appendChild(p1);
+return;
+}
+var scroll = document.createElement("div");
+scroll.className = "table-scroll"; scroll.style.marginTop = "8px";
+var table = document.createElement("table");
+table.className = "rounds";
+var thead = document.createElement("thead");
+var htr = document.createElement("tr");
+["種目", "ラウンド", "使うセッション", "記録数", "目標", "確率"].concat(hasPb? ["PB単発更新", "PB平均更新"]: []).forEach(function(t){
+var th = document.createElement("th"); th.textContent = t; htr.appendChild(th);
+});
+thead.appendChild(htr); table.appendChild(thead);
+var tbody = document.createElement("tbody");
+rows.forEach(function(row){
+var pr = prep[row.eventId];
+var tr = document.createElement("tr");
+function td(text, cls){
+var c = document.createElement("td");
+if (cls) c.className = cls;
+c.textContent = text;
+return c;
+}
+tr.appendChild(td(eventName(row.eventId)));
+tr.appendChild(td(row.roundLabel, "num"));
+tr.appendChild(td(pr.sess? pr.sess.name: "—"));
+tr.appendChild(td(pr.sess? String(pr.pool.length): "—", "num"));
+tr.appendChild(td(row.target.label, "num"));
+if (!pr.sess){
+tr.appendChild(td("未連携", "status"));
+} else if (!pr.enough){
+tr.appendChild(td("記録不足", "status"));
+} else {
+var prob = simulate(pr.effPool, row.target.sec, row.target.mode, row.target.cutoffN || 2, 0, BATCH_TRIALS).prob;
+var pc = td((prob * 100).toFixed(1) + "%", "prob");
+tr.appendChild(pc);
+}
+if (hasPb){
+function pbCell(v){
+if (!pr.pbRes || v === null || v === undefined) return td("—", "num");
+return td((v * 100).toFixed(1) + "%", "num");
+}
+tr.appendChild(pbCell(pr.pbRes? pr.pbRes.singleProb: null));
+tr.appendChild(pbCell(pr.pbRes? pr.pbRes.avgProb: null));
+}
+tbody.appendChild(tr);
+});
+table.appendChild(tbody);
+scroll.appendChild(table);
+box.appendChild(scroll);
+var note = document.createElement("p");
+note.className = "hint";
+note.textContent = "各種目 " + BATCH_TRIALS + " 回のモンテカルロ（ブートストラップ）で計算しています。記録数は「使う記録」設定を適用した後の件数で、5件未満の種目は「記録不足」として計算しません。順位・割合型の進出条件は確率化できないため、この表には含めていません（上の大会表でご確認ください）。";
+box.appendChild(note);
+box.scrollIntoView({ behavior: "smooth", block: "start"});
+} finally {
+btn.disabled = false; btn.textContent = "全種目を一括評価";
+}
+}, 30);
+}
+$("batchRunBtn").addEventListener("click", runBatchEvaluation);
 
 /* ================= 公式PB（WCA） ================= */
 var WCAID_KEY = "cutoff-chance-wca-id";
@@ -1292,10 +1541,11 @@ $("pbFavSingleBtn").addEventListener("click", function(){ savePbFav("single");})
 $("pbFavAvgBtn").addEventListener("click", function(){ savePbFav("avg");});
 
 /* PB更新確率：単発=5試技で1回でもPB未満／平均=Ao5またはMo3がPB未満（同タイムは含まない） */
-function simulatePB(pool, pb, practiceBest){
+function simulatePB(pool, pb, practiceBest, trials){
+var T = trials || TRIALS;
 var singleHit = 0, avgHit = 0, practiceHit = 0;
 var hasSingle = pb && pb.singleCs, hasAvg = pb && pb.avgCs;
-for (var t = 0; t < TRIALS; t++){
+for (var t = 0; t < T; t++){
 var five = [];
 for (var i = 0; i < 5; i++) five.push(drawSolve(pool));
 var best = null;
@@ -1315,9 +1565,9 @@ if (metric!== null && metric < pb.avgCs / 100) avgHit++;
 }
 }
 return {
-singleProb: hasSingle? singleHit / TRIALS: null,
-avgProb: hasAvg? avgHit / TRIALS: null,
-practiceProb: (practiceBest!== null && practiceBest!== undefined)? practiceHit / TRIALS: null
+singleProb: hasSingle? singleHit / T: null,
+avgProb: hasAvg? avgHit / T: null,
+practiceProb: (practiceBest!== null && practiceBest!== undefined)? practiceHit / T: null
 };
 }
 
@@ -1433,7 +1683,8 @@ return (times[1] + times[2] + times[3]) / 3;
 }
 return (times[1] + times[2] + times[3]) / 3;
 }
-function simulate(pool, target, mode, cutoffN, shift){
+function simulate(pool, target, mode, cutoffN, shift, trials){
+var T = trials || TRIALS;
 var shifted = pool;
 if (shift){
 shifted = pool.map(function(s){
@@ -1444,7 +1695,7 @@ return { dnf: false, time: Math.max(0.1, s.time - shift)};
 var success = 0;
 var metrics = []; /* 数値が取れた試行の指標 */
 var dnfTrials = 0;
-for (var t = 0; t < TRIALS; t++){
+for (var t = 0; t < T; t++){
 var metric = null, ok = false;
 if (mode === "cutoff"){
 ok = false;
@@ -1484,7 +1735,7 @@ ok = metric!== null && metric <= target;
 if (metric!== null) metrics.push(metric);
 if (ok) success++;
 }
-return { prob: success / TRIALS, metrics: metrics, dnfShare: dnfTrials / TRIALS};
+return { prob: success / T, metrics: metrics, dnfShare: dnfTrials / T};
 }
 
 function drawHistogram(metrics, target){
