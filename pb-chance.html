@@ -2814,7 +2814,10 @@ var max0 = Math.max.apply(null, vals);
 var pad = (max0 - min0) * 0.06 + 0.3;
 min = min0 - pad; max = max0 + pad;
 }
-var bins = 30;
+/* ビン数は件数に応じて調整する。固定30だと、記録が少ない種目（例: 直近期間で
+   FTO 7件）では1ビンに1件しか入らず、空ビンだらけのまばらな棒に見えてしまう。
+   sqrt(件数)×2 を目安に上限を決め、225件以上では従来どおり30ビンに一致させる */
+var bins = Math.min(30, Math.max(4, Math.ceil(Math.sqrt(metrics.length) * 2)));
 var counts = new Array(bins).fill(0);
 var binW = (max - min) / bins;
 metrics.forEach(function(v){
