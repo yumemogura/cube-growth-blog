@@ -258,6 +258,16 @@ table.sens tr.cur td{ background:rgba(255,176,32,.07);}
 .corr-note{ margin-top:10px; font-size:13.5px; font-weight:700; background:rgba(255,176,32,.10); border:1px solid rgba(255,176,32,.45); color:#fde68a; border-radius:10px; padding:10px 13px; display:none;}
 .corr-note.show{ display:block;}
 
+.seed-block{ margin-top:16px; border-top:1px solid var(--line-soft); padding-top:14px;}
+.seed-block > h3{ margin:0 0 4px; font-size:16px; font-weight:800;}
+.seed-event{ background:var(--bg2); border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; margin-top:8px;}
+.seed-event .head{ font-weight:800; font-size:14.5px;}
+.seed-event .line{ font-size:13.5px; color:var(--muted); margin-top:3px;}
+.seed-event .line b{ color:var(--accent);}
+.seed-event details{ margin-top:4px;}
+.seed-event summary{ cursor:pointer; font-size:13px; font-weight:700; color:var(--teal); min-height:2.25rem; display:flex; align-items:center;}
+table.rounds tr.me td{ background:rgba(255,176,32,.12); font-weight:700;}
+
 
 .goal-choices{ display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px;}
 @media (min-width:560px){.goal-choices{ grid-template-columns:repeat(3,1fr);}}
@@ -420,6 +430,7 @@ footer p{ margin:0 0 8px;}
 <tbody id="roundsBody"></tbody>
 </table>
 </div>
+<div class="seed-block" id="seedingBlock" style="display:none"></div>
 <p class="hint">使うセッションは、ステップ1の「セッションと種目の対応づけ」で決まります。同じ種目に複数セッションが対応する場合は、全セッションの記録を時刻順に合体したプールで評価します。付け替えや「対象外」への変更はそちらで行ってください。順位・割合の進出条件は確率にできないため表示のみです。</p>
 <div class="batch-controls">
 <button type="button" class="btn primary" id="batchRunBtn">全種目を一括評価</button>
@@ -512,13 +523,41 @@ footer p{ margin:0 0 8px;}
 <p class="hint" style="margin-top:2px">ONにすると、本番での傾向に合わせて記録の分布をずらして計算します。</p>
 <div class="row">
 <div class="grow">
-<label class="field" for="corrScore" style="margin-top:0">「PB or Fluke?」のスコア（任意）</label>
+<label class="field" for="corrSource" style="margin-top:0">スコアの出どころ</label>
+<select id="corrSource">
+<option value="manual" selected>手動入力（従来どおり）</option>
+<option value="auto">PB or Fluke? 方式で自動計算</option>
+</select>
+</div>
+</div>
+<div id="corrManualBlock">
+<label class="field" for="corrScore">「PB or Fluke?」のスコア（任意）</label>
 <input type="text" id="corrScore" inputmode="decimal" placeholder="例）+0.14 / -1.20" />
 </div>
+<div id="corrAutoBlock" style="display:none">
+<div class="row">
 <div class="grow">
-<label class="field" for="corrManual" style="margin-top:0">手動補正：本番では平均が ○% 悪化する（任意）</label>
-<input type="text" id="corrManual" inputmode="decimal" placeholder="例）5（=平均が5%遅くなる）／ -3 なら速くなる" />
+<label class="field" for="flukeWcaId" style="margin-top:0">WCA ID（スコア計算用）</label>
+<input type="text" id="flukeWcaId" placeholder="例）2025TAKA04" autocomplete="off" autocapitalize="characters" />
 </div>
+<div>
+<button type="button" class="btn primary" id="flukeCalcBtn">本番力スコアを計算する</button>
+</div>
+</div>
+<p class="hint">「PB or Fluke?」と同じ方式で、公式結果と、その大会の14日前〜前日までの練習記録（ステップ1で読み込んだcsTimerの種目プール）を比べて、種目ごとの本番力スコアを出します。公式結果と大会日はWCA公開APIから取得します（取得のみで、送信はしません）。計算にはcsTimerファイルの読み込みが必要です。計算したスコアはこの端末に保存され、次回もそのまま使えます。</p>
+<div class="msg" id="flukeMsg" role="status"></div>
+<div id="flukeResult" style="display:none; margin-top:10px">
+<table class="sens">
+<thead><tr><th>種目</th><th>本番力スコア</th><th>評価件数</th></tr></thead>
+<tbody id="flukeBody"></tbody>
+</table>
+<p class="hint" id="flukeMeta"></p>
+</div>
+</div>
+<div>
+<label class="field" for="corrManual">手動補正：本番では平均が ○% 悪化する（任意）</label>
+<input type="text" id="corrManual" inputmode="decimal" placeholder="例）5（=平均が5%遅くなる）／ -3 なら速くなる" />
+<p class="hint" style="margin-top:4px">自動計算モードでも、この悪化率はスコア分の補正への追加として使えます（空欄なら追加なし）。</p>
 </div>
 <div class="corr-formula" id="corrFormula">
 <b>変換式（この通りに計算します）</b><br>
@@ -526,7 +565,7 @@ footer p{ margin:0 0 8px;}
 <code>t' = AVG + (t − AVG) × ばらつき倍率 + シフト量</code> に変換した記録で計算します。<br>
 ・<b>シフト量（秒）</b> ＝ <code>−S × SD × 0.25</code> ＋ <code>AVG × P ÷ 100</code>　（スコアがプラス＝本番で上振れしやすい → 速い側へ／マイナス → 遅い側へ。係数 0.25 は固定）<br>
 ・<b>ばらつき倍率</b> ＝ <code>1 + max(0, −S) × 0.15</code>　（スコアがマイナスのときだけ広がります。プラスのときは 1.00 のまま）<br>
-スコア欄が空ならスコア分のシフト・ばらつきは 0、手動補正が空なら手動分のシフトは 0 です。どちらか片方だけでも補正できます。DNFは変換せず、記録のDNFとしてそのまま数えます。
+自動計算モードでは、スコア <code>S</code> は計算対象の種目の本番力スコア（種目スコアが無い種目は全体スコア、どちらも無い場合はスコア分の補正なし）を使います。手動補正（悪化率）は自動計算モードでも追加分としてそのまま効きます。スコア欄が空ならスコア分のシフト・ばらつきは 0、手動補正が空なら手動分のシフトは 0 です。どちらか片方だけでも補正できます。DNFは変換せず、記録のDNFとしてそのまま数えます。
 </div>
 <div class="corr-preview" id="corrPreview"></div>
 </div>
@@ -631,7 +670,7 @@ footer p{ margin:0 0 8px;}
 <h3>計算方法と注意</h3>
 <p>確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・ベスト単発・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。DNFは記録のDNFとしてそのまま数え、平均のウィンドウではWCA規則どおりに扱います（DNFが2つ以上あればそのウィンドウはDNF、1つだけなら最大値として除外。Ao5は最速・最遅を除いた中3つの平均）。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。</p>
 <p>入力した記録とお気に入り（大会・目標タイム）、入力したWCA IDは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。csTimerの記録もブラウザ内でのみ処理します。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報と公式PBを取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。PB更新確率は、単発は5試技中1回でも公式PB単発を下回る確率、平均はAo5（Mo3種目はMo3）が公式PB平均を下回る確率で、同タイムは更新に含みません。</p>
-<p>本番強さ補正を使う場合、補正パラメータ（ON/OFF・スコア・手動補正率）もこの端末のlocalStorageにだけ保存され、サーバーには送信・保存されません。補正の変換式は詳細設定に明記したものがすべてで、結果表示とコピー文には補正内容（シフト量とばらつき倍率）を必ず併記します。</p>
+<p>本番強さ補正を使う場合、補正パラメータ（ON/OFF・スコアの出どころ・スコア・手動補正率）もこの端末のlocalStorageにだけ保存され、サーバーには送信・保存されません。自動計算した本番力スコア（WCA IDと計算日時を含む）も同様にこの端末のlocalStorageにだけ保存されます。スコア計算ではWCA公開APIから公式結果と大会日を取得します（取得のみで、データの送信はしません）。補正の変換式は詳細設定に明記したものがすべてで、結果表示とコピー文には補正内容（使ったスコアの出どころ・シフト量とばらつき倍率）を必ず併記します。</p>
 <p>このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
 </footer>
 
@@ -987,6 +1026,156 @@ var currentWcif = null; /* 読み込み済みWCIF全体 */
 var currentWcifEvents = []; /* [{eventId, rounds:[{format, cutoff, advancementCondition}]}] */
 var eventSessionLink = {}; /* {eventId: sessionKey | ""} "" は評価しない/未連携 */
 
+/* ================= シーディング（予想順位） ================= */
+/* WCIF public の persons（登録が accepted の人）と personalBests から、種目ごとに
+   PB平均 → PB単発 → どちらも無い人は末尾、の順で並べたシーディングを作る */
+var currentSeeding = {}; /* {eventId: [{name, wcaId, avgCs, singleCs}]} 順位順 */
+function myWcaId(){
+var v = $("wcaIdInput").value.trim().toUpperCase().replace(/\s+/g, "");
+if (v) return v;
+try{ return String(localStorage.getItem(WCAID_KEY) || "").trim().toUpperCase();}catch(e){ return "";}
+}
+function buildSeeding(wcif){
+var out = {};
+var persons = (Array.isArray(wcif.persons)? wcif.persons: []).filter(function(p){
+return p && p.registration && p.registration.status === "accepted";
+});
+(Array.isArray(wcif.events)? wcif.events: []).forEach(function(ev){
+var list = [];
+persons.forEach(function(p){
+var regEvents = Array.isArray(p.registration.eventIds)? p.registration.eventIds: null;
+var hasPb = false, avgCs = null, singleCs = null;
+(Array.isArray(p.personalBests)? p.personalBests: []).forEach(function(b){
+if (!b || b.eventId!== ev.id) return;
+hasPb = true;
+if (b.type === "average" && typeof b.best === "number" && b.best > 0) avgCs = b.best;
+if (b.type === "single" && typeof b.best === "number" && b.best > 0) singleCs = b.best;
+});
+/* 登録種目が分かる場合はその種目の登録者だけ、分からなければPBがある人を対象にする */
+if (regEvents? regEvents.indexOf(ev.id) < 0: !hasPb) return;
+list.push({ name: p.name || "", wcaId: p.wcaId || "", avgCs: avgCs, singleCs: singleCs});
+});
+list.sort(function(a, b){
+var ga = a.avgCs? 0: (a.singleCs? 1: 2);
+var gb = b.avgCs? 0: (b.singleCs? 1: 2);
+if (ga!== gb) return ga - gb;
+if (ga === 0) return a.avgCs - b.avgCs;
+if (ga === 1) return a.singleCs - b.singleCs;
+return String(a.name).localeCompare(String(b.name));
+});
+out[ev.id] = list;
+});
+return out;
+}
+function seedingBorderText(person){
+if (!person) return "記録なし";
+if (person.avgCs) return "平均 " + fmtCs(person.avgCs);
+if (person.singleCs) return "単発 " + fmtCs(person.singleCs) + "（平均の記録なし）";
+return "記録なし";
+}
+function renderSeeding(){
+var block = $("seedingBlock");
+if (!block) return;
+var evIds = currentWcifEvents.map(function(e){ return e.eventId;});
+var hasAny = evIds.some(function(evId){ return currentSeeding[evId] && currentSeeding[evId].length;});
+if (!currentWcif ||!hasAny){ block.style.display = "none"; block.innerHTML = ""; return;}
+block.style.display = "block";
+block.innerHTML = "";
+var h = document.createElement("h3");
+h.textContent = "シーディングと予想順位（公式PBベース）";
+block.appendChild(h);
+var intro = document.createElement("p");
+intro.className = "hint"; intro.style.marginTop = "2px";
+intro.textContent = "登録が accepted の人を、公式PB（平均がある人は平均、無い人は単発、どちらも無い人は末尾）で並べたシーディングです。あくまで公式PBベースの予想順位であり、当日の実力そのものではありません。";
+block.appendChild(intro);
+var me = myWcaId();
+evIds.forEach(function(evId){
+var list = currentSeeding[evId];
+if (!list ||!list.length) return;
+var ev = null;
+currentWcifEvents.forEach(function(e){ if (e.eventId === evId) ev = e;});
+var borderRanks = {};
+var borderLines = [];
+if (ev){
+ev.rounds.forEach(function(rd, idx){
+var adv = rd.advancementCondition;
+if (adv && adv.type === "ranking" && typeof adv.level === "number"){
+var br = Math.min(adv.level, list.length);
+borderRanks[br] = true;
+borderLines.push("R" + (idx + 1) + " 上位" + adv.level + "名のボーダー目安： " + br + "位のPB" + seedingBorderText(list[br - 1]));
+}
+});
+}
+var box = document.createElement("div");
+box.className = "seed-event";
+var head = document.createElement("div");
+head.className = "head";
+head.textContent = eventName(evId) + " — 参加人数 " + list.length + "人";
+box.appendChild(head);
+var line = document.createElement("div");
+line.className = "line";
+if (!me){
+line.textContent = "あなたの予想順位： WCA IDが未設定のため表示できません（「自分のPB更新」でWCA IDを入れて公式PBを取得すると表示されます）。";
+} else {
+var mi = -1;
+list.forEach(function(p, i){ if (p.wcaId && String(p.wcaId).toUpperCase() === me) mi = i;});
+if (mi < 0){
+line.textContent = "あなたの予想順位： この大会の登録者（accepted）にあなたのWCA ID（" + me + "）が見つからないため表示できません。";
+} else {
+var mp = list[mi];
+var bEl = document.createElement("b");
+bEl.textContent = (mi + 1) + "位 / " + list.length + "人";
+line.appendChild(document.createTextNode("あなたの予想順位： "));
+line.appendChild(bEl);
+line.appendChild(document.createTextNode("（PB平均ベース）・あなたのPB平均： " + (mp.avgCs? fmtCs(mp.avgCs): "記録なし" + (mp.singleCs? "（PB単発 " + fmtCs(mp.singleCs) + " で並べています）": "（PB単発も記録なし）"))));
+}
+}
+box.appendChild(line);
+borderLines.forEach(function(t){
+var bl = document.createElement("div");
+bl.className = "line";
+bl.textContent = t;
+box.appendChild(bl);
+});
+var det = document.createElement("details");
+var sum = document.createElement("summary");
+sum.textContent = "シーディング表を見る（" + list.length + "人）";
+det.appendChild(sum);
+var scroll = document.createElement("div");
+scroll.className = "table-scroll"; scroll.style.marginTop = "6px";
+var table = document.createElement("table");
+table.className = "rounds"; table.style.minWidth = "0";
+var thead = document.createElement("thead");
+var htr = document.createElement("tr");
+["順位", "名前", "PB平均", "PB単発"].forEach(function(t){
+var th = document.createElement("th"); th.textContent = t; htr.appendChild(th);
+});
+thead.appendChild(htr); table.appendChild(thead);
+var tbody = document.createElement("tbody");
+list.forEach(function(p, i){
+var isMe =!!(me && p.wcaId && String(p.wcaId).toUpperCase() === me);
+var tr = document.createElement("tr");
+if (isMe) tr.className = "me";
+function td(text, cls){
+var c = document.createElement("td");
+if (cls) c.className = cls;
+c.textContent = text;
+return c;
+}
+tr.appendChild(td(String(i + 1) + (borderRanks[i + 1]? "（ボーダー）": ""), "num"));
+tr.appendChild(td(p.name + (isMe? "（あなた）": "")));
+tr.appendChild(td(p.avgCs? fmtCs(p.avgCs): "—", "num"));
+tr.appendChild(td(p.singleCs? fmtCs(p.singleCs): "—", "num"));
+tbody.appendChild(tr);
+});
+table.appendChild(tbody);
+scroll.appendChild(table);
+det.appendChild(scroll);
+box.appendChild(det);
+block.appendChild(box);
+});
+}
+
 /* csTimerスクランブル種別コード → WCA種目ID の対応表。
 「PB or Fluke?」（WCA Performance Analyzer）の SCR_MAP と同一。
 これに無いコード（例： 333mbf系）はどの種目にも結びつけず、他の種目の記録を流用しない。
@@ -1322,6 +1511,7 @@ var id = wcif.id || fallbackId;
 var name = wcif.name || id;
 currentComp = { id: id, name: name};
 currentWcif = wcif;
+currentSeeding = buildSeeding(wcif);
 currentWcifEvents = (Array.isArray(wcif.events)? wcif.events: []).map(function(ev){
 return {
 eventId: ev.id,
@@ -1400,6 +1590,16 @@ note.className = "hint"; note.style.marginTop = "2px";
 note.textContent = "※ 順位・割合条件は確率化できません";
 advTd.appendChild(note);
 }
+if (rd.advancementCondition.type === "ranking" && typeof rd.advancementCondition.level === "number"){
+var sdList = currentSeeding[ev.id];
+if (sdList && sdList.length){
+var brank = Math.min(rd.advancementCondition.level, sdList.length);
+var bnote = document.createElement("div");
+bnote.className = "hint"; bnote.style.marginTop = "2px";
+bnote.textContent = "ボーダー目安： シーディング" + brank + "位のPB" + seedingBorderText(sdList[brank - 1]);
+advTd.appendChild(bnote);
+}
+}
 } else {
 advTd.textContent = "—";
 }
@@ -1424,6 +1624,7 @@ tr2.appendChild(td2);
 body.appendChild(tr2);
 }
 refreshBatchPools();
+renderSeeding();
 $("compDetail").scrollIntoView({ behavior: "smooth", block: "start"});
 }
 
@@ -1494,7 +1695,7 @@ var pool = getEventPool(ev.eventId);
 var enough = sessKeys.length > 0 && pool.length >= 5 && pool.some(function(s){ return!s.dnf;});
 var effPool = null, pbRes = null;
 if (enough){
-var corr = getCorrection(pool);
+var corr = getCorrection(pool, ev.eventId);
 effPool = effectivePool(pool, corr);
 if (hasPb){
 var rec = null;
@@ -1518,7 +1719,7 @@ box.appendChild(h);
 if (corrOn){
 var cn = document.createElement("p");
 cn.className = "hint"; cn.style.marginTop = "0";
-cn.textContent = "本番強さ補正ON：各種目のセッション記録に、詳細設定の変換式と同じ補正を適用して計算しています。";
+cn.textContent = "本番強さ補正ON：各種目のセッション記録に、詳細設定の変換式と同じ補正を適用して計算しています。" + (corrSourceMode() === "auto"? "スコアは種目ごとのPB or Fluke? スコア（無い種目は全体スコア、どちらも無い種目はスコア補正なし）を使います。": "");
 box.appendChild(cn);
 }
 if (!rows.length){
@@ -1680,6 +1881,7 @@ showMsg(msg, "そのWCA IDの公式記録（PB）が見つかりませんでし�
 return;
 }
 try{ localStorage.setItem(WCAID_KEY, id);}catch(e){}
+$("flukeWcaId").value = id;
 pbPersonName = data.name || "";
 pbRecords = recs;
 selectedPb = null;
@@ -1687,6 +1889,7 @@ renderPbList();
 hideMsg(msg);
 showMsg(msg, "公式PBを取得しました（" + recs.length + "種目" + (pbPersonName? " ／ " + pbPersonName: "") + "）。種目を選ぶとPB更新確率の対象になります。", "ok");
 if (recs.some(function(r){ return r.eventId === "333";})) selectPb("333");
+renderSeeding();
 })
 .catch(function(err){
 pbRecords = []; renderPbList();
@@ -1787,9 +1990,204 @@ if (!v) return null;
 var n = parseFloat(v);
 return isFinite(n)? n: null;
 }
-function getCorrection(pool){
+/* ================= 本番力スコア（PB or Fluke? 方式の自動計算） ================= */
+var FLUKE_KEY = "cutoff-chance-fluke-scores";
+var flukeData = null; /* {wcaId, computedAt, overall, events:{eventId:{score, cells}}} */
+function fmtScore(v){ return (v >= 0? "+": "") + v.toFixed(2);}
+/* パーセンタイル → 評価スコア（Analyzerと同じ基準） */
+function pctToScore(pct){
+if (pct >= 90) return 2;
+if (pct >= 70) return 1;
+if (pct >= 30) return 0;
+if (pct >= 10) return -1;
+return -2;
+}
+function corrSourceMode(){
+var s = $("corrSource");
+return s && s.value === "auto"? "auto": "manual";
+}
+function syncCorrSourceUI(){
+var auto = corrSourceMode() === "auto";
+$("corrManualBlock").style.display = auto? "none": "block";
+$("corrAutoBlock").style.display = auto? "block": "none";
+}
+/* 自動計算モードで使うスコアを解決する：種目スコア → 全体スコア → なし */
+function resolveAutoScore(eventId){
+if (!flukeData ||!flukeData.events) return { score: null, origin: "none"};
+if (eventId && flukeData.events[eventId] && typeof flukeData.events[eventId].score === "number"){
+return { score: flukeData.events[eventId].score, origin: "event"};
+}
+if (typeof flukeData.overall === "number") return { score: flukeData.overall, origin: "overall"};
+return { score: null, origin: "none"};
+}
+function loadFlukeData(){
+try{
+var v = JSON.parse(localStorage.getItem(FLUKE_KEY) || "null");
+if (v && typeof v === "object" && v.events && typeof v.events === "object") flukeData = v;
+}catch(e){}
+}
+function saveFlukeData(){
+try{ if (flukeData) localStorage.setItem(FLUKE_KEY, JSON.stringify(flukeData));}catch(e){}
+}
+function renderFlukeResult(){
+var wrap = $("flukeResult");
+if (!wrap) return;
+if (!flukeData ||!flukeData.events ||!Object.keys(flukeData.events).length){ wrap.style.display = "none"; return;}
+wrap.style.display = "block";
+var body = $("flukeBody");
+body.innerHTML = "";
+var totalCells = 0;
+Object.keys(flukeData.events).forEach(function(k){ totalCells += flukeData.events[k].cells;});
+function row(label, score, cells, bold){
+var tr = document.createElement("tr");
+var td1 = document.createElement("td"); td1.textContent = label;
+if (bold) td1.style.fontWeight = "800";
+var td2 = document.createElement("td"); td2.className = "p";
+td2.textContent = (score === null || score === undefined)? "—": fmtScore(score);
+var td3 = document.createElement("td"); td3.textContent = cells + "件";
+tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+body.appendChild(tr);
+}
+row("全体", flukeData.overall, totalCells, true);
+ALL_EVENT_IDS.forEach(function(evId){
+if (flukeData.events[evId]) row(eventName(evId), flukeData.events[evId].score, flukeData.events[evId].cells, false);
+});
+Object.keys(flukeData.events).forEach(function(evId){
+if (ALL_EVENT_IDS.indexOf(evId) < 0) row(eventName(evId), flukeData.events[evId].score, flukeData.events[evId].cells, false);
+});
+var when = flukeData.computedAt? new Date(flukeData.computedAt): null;
+$("flukeMeta").textContent = "WCA ID： " + (flukeData.wcaId || "") +
+(when && isFinite(when.getTime())? " ／ 計算日時： " + when.toLocaleString("ja-JP"): "") +
+"。保存済みのスコアは、補正ON＋自動計算モードのときに種目ごとに自動で使われます。";
+}
+/* Analyzer方式の評価：各公式結果について、大会日の14日前〜前日までの練習ソルブを
+   ラウンドの試技数と同じ大きさのブロックに区切り、ブロックベスト／ブロック平均の
+   分布の中で公式記録が上位何%かで +2〜−2 に評価する。ブロックが作れない結果は対象外 */
+function evaluateFluke(results, dates){
+var perEvent = {};
+var all = [];
+results.forEach(function(r){
+if (!r) return;
+var evId = r.event_id;
+if (!evId || PB_SKIP_EVENTS[evId]) return;
+var pool = getMergedSolvesForEvent(evId);
+if (!pool.length) return;
+var dateStr = dates[r.competition_id];
+if (!dateStr) return;
+var compStart = Date.parse(dateStr + "T00:00:00Z") / 1000;
+if (!isFinite(compStart)) return;
+var winStart = compStart - 14 * 86400;
+var win = pool.filter(function(s){ return typeof s.ts === "number" && s.ts >= winStart && s.ts < compStart;});
+var fmt = r.format_id || "";
+var attempts = Array.isArray(r.attempts)? r.attempts.length: 0;
+var size = attempts || (fmt === "a"? 5: (fmt === "m"? 3: (parseInt(fmt, 10) || 0)));
+if (!size || win.length < size) return;
+var nBlocks = Math.floor(win.length / size);
+var blockBest = [];
+var blockAvg = [];
+for (var b = 0; b < nBlocks; b++){
+var blk = win.slice(b * size, b * size + size);
+var best = Infinity;
+blk.forEach(function(s){ if (!s.dnf && s.time < best) best = s.time;});
+blockBest.push(best);
+if (fmt === "a" && size === 5) blockAvg.push(computeAo5(blk));
+else if (fmt === "m" && size === 3) blockAvg.push(computeMo3(blk));
+else blockAvg.push(null);
+}
+function push(sc){
+if (!perEvent[evId]) perEvent[evId] = [];
+perEvent[evId].push(sc); all.push(sc);
+}
+if (typeof r.best === "number" && r.best > 0){
+var off = r.best / 100, cnt = 0;
+blockBest.forEach(function(v){ if (v > off) cnt++;});
+push(pctToScore(100 * cnt / nBlocks));
+}
+var avgComparable = (fmt === "a" && size === 5) || (fmt === "m" && size === 3);
+if (avgComparable && typeof r.average === "number" && r.average > 0){
+var offA = r.average / 100, cntA = 0;
+blockAvg.forEach(function(v){ if (v === null || v > offA) cntA++;});
+push(pctToScore(100 * cntA / nBlocks));
+}
+});
+var events = {};
+Object.keys(perEvent).forEach(function(evId){
+var arr = perEvent[evId];
+var sum = 0; arr.forEach(function(v){ sum += v;});
+events[evId] = { score: sum / arr.length, cells: arr.length};
+});
+var overall = null;
+if (all.length){ var s2 = 0; all.forEach(function(v){ s2 += v;}); overall = s2 / all.length;}
+return { events: events, overall: overall, totalCells: all.length};
+}
+function computeFlukeScores(){
+var msg = $("flukeMsg");
+var id = $("flukeWcaId").value.trim().toUpperCase().replace(/\s+/g, "");
+$("flukeWcaId").value = id;
+if (!/^\d{4}[A-Z]+\d{2}$/.test(id)){
+showMsg(msg, "WCA IDの形式が違うようです（例： 2025TAKA04）。IDを確認してください。", "err");
+return;
+}
+if (!csTimerData){
+showMsg(msg, "先にステップ1でcsTimerファイルを読み込んでください。自動計算には、種目ごとの練習プール（日時つきの記録）が必要です。", "err");
+$("sec-input").scrollIntoView({ behavior: "smooth", block: "start"});
+return;
+}
+var btn = $("flukeCalcBtn");
+btn.disabled = true; btn.textContent = "計算中…";
+showMsg(msg, "WCA公開APIから公式結果を取得しています…", "info");
+fetch("https://www.worldcubeassociation.org/api/v0/persons/" + encodeURIComponent(id) + "/results")
+.then(function(r){
+if (r.status === 404) throw new Error("notfound");
+if (!r.ok) throw new Error("http " + r.status);
+return r.json();
+})
+.then(function(results){
+var list = Array.isArray(results)? results: [];
+var cids = {};
+list.forEach(function(r){ if (r && r.competition_id) cids[r.competition_id] = true;});
+var dates = {};
+showMsg(msg, "大会日を取得しています（" + Object.keys(cids).length + "大会）…", "info");
+return Promise.all(Object.keys(cids).map(function(cid){
+return fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(cid))
+.then(function(r){ return r.ok? r.json(): null;})
+.then(function(c){ if (c && c.start_date) dates[cid] = c.start_date;})
+.catch(function(){});
+})).then(function(){ return { results: list, dates: dates};});
+})
+.then(function(bundle){
+var out = evaluateFluke(bundle.results, bundle.dates);
+flukeData = { wcaId: id, computedAt: new Date().toISOString(), overall: out.overall, events: out.events};
+saveFlukeData();
+renderFlukeResult();
+updateCorrPreview();
+if (!out.totalCells){
+showMsg(msg, "評価できる公式結果がありませんでした。大会前14日間の練習記録が不足している種目・ラウンドは対象外になります（csTimerの記録に日時の情報が必要です）。", "info");
+} else {
+showMsg(msg, "本番力スコアを計算しました（評価 " + out.totalCells + " 件／全体スコア " + (out.overall!== null? fmtScore(out.overall): "—") + "）。補正をONにして自動計算モードにすると、種目ごとに自動で使われます。", "ok");
+}
+})
+.catch(function(err){
+showMsg(msg, (err && err.message === "notfound"?
+"そのWCA IDの選手が見つかりませんでした。IDを確認してください。":
+"公式結果の取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。"), "err");
+})
+.then(function(){
+btn.disabled = false; btn.textContent = "本番力スコアを計算する";
+});
+}
+
+function getCorrection(pool, eventId){
 var on = $("corrToggle").checked;
-var score = parseCorrNum("corrScore");
+var source = corrSourceMode();
+var score = null, scoreOrigin = source === "manual"? "manual": "none";
+if (source === "manual"){
+score = parseCorrNum("corrScore");
+} else {
+var resolved = resolveAutoScore(eventId);
+score = resolved.score;
+scoreOrigin = resolved.origin;
+}
 var manualPct = parseCorrNum("corrManual");
 var st = pool? poolStats(pool): null;
 var shift = 0, spread = 1;
@@ -1798,11 +2196,32 @@ if (score!== null) shift += -score * st.sd * CORR_SHIFT_COEF;
 if (manualPct!== null) shift += st.mean * manualPct / 100;
 if (score!== null && score < 0) spread = 1 + (-score) * CORR_SPREAD_COEF;
 }
-return { on: on, score: score, manualPct: manualPct, shift: shift, spread: spread, stats: st};
+return { on: on, score: score, manualPct: manualPct, shift: shift, spread: spread, stats: st,
+source: source, scoreOrigin: scoreOrigin, eventId: eventId || null};
 }
 function corrSummaryText(corr){
 var s = (corr.shift >= 0? "+": "−") + Math.abs(corr.shift).toFixed(2);
+if (corr.source === "auto"){
+var head;
+if (corr.scoreOrigin === "event") head = "PB or Fluke? スコア " + fmtScore(corr.score) + "（" + eventName(corr.eventId) + "）";
+else if (corr.scoreOrigin === "overall") head = "PB or Fluke? スコア " + fmtScore(corr.score) + "（全体）";
+else head = "PB or Fluke? スコアなし";
+return "本番補正あり（" + head + "／シフト " + s + "秒 / ばらつき ×" + corr.spread.toFixed(2) + "）";
+}
 return "本番補正あり（シフト " + s + "秒 / ばらつき ×" + corr.spread.toFixed(2) + "）";
+}
+function corrDetailText(corr){
+var scorePart;
+if (corr.source === "auto"){
+if (corr.scoreOrigin === "event") scorePart = "PB or Fluke? スコア（" + eventName(corr.eventId) + "）" + fmtScore(corr.score);
+else if (corr.scoreOrigin === "overall") scorePart = "PB or Fluke? スコア（全体）" + fmtScore(corr.score) + "（この種目のスコアが無いため全体スコアを使用）";
+else scorePart = "PB or Fluke? スコアなし（未計算、または対象種目・全体とも評価がないため、スコアによる補正はありません）";
+} else {
+scorePart = "スコア" + (corr.score!== null? " " + fmtScore(corr.score): " 未入力");
+}
+return corrSummaryText(corr) + " — " + scorePart + "／手動補正" +
+(corr.manualPct!== null? " " + (corr.manualPct >= 0? "+": "") + corr.manualPct + "%": " 未入力") +
+" を、プール平均 " + fmtTime(corr.stats.mean) + "・標準偏差 " + corr.stats.sd.toFixed(2) + " 秒に変換式どおり適用しました。";
 }
 function effectivePool(pool, corr){
 if (!corr.on ||!corr.stats) return pool;
@@ -1820,18 +2239,21 @@ var on = $("corrToggle").checked;
 panel.classList.toggle("off",!on);
 if (!on){ preview.classList.remove("show"); preview.textContent = ""; return;}
 var pool = allSolves.length? selectedSolves(): [];
-var corr = getCorrection(pool.length? pool: null);
+var evForPreview = (currentGoalMode() === "pb" && typeof selectedPb!== "undefined" && selectedPb)? selectedPb.eventId: directEventId();
+var corr = getCorrection(pool.length? pool: null, evForPreview);
 if (!corr.stats){
 preview.classList.add("show");
 preview.textContent = "補正ON：記録を入れると、プールの平均・標準偏差から実際のシフト量をここに表示します。";
 return;
 }
 var bits = [];
-if (corr.score === null && corr.manualPct === null) bits.push("スコア・手動補正がどちらも未入力のため、実質の補正は 0 です（どちらか一方を入力してください）。");
+if (corr.source === "auto" && corr.scoreOrigin === "none") bits.push("PB or Fluke? スコアが無い（未計算／対象種目・全体とも評価なし）ため、スコアによる補正は 0 です。手動補正のみ効きます。");
+else if (corr.source === "auto" && corr.scoreOrigin === "overall") bits.push("対象種目（" + eventName(evForPreview) + "）のスコアが無いため、全体スコアを使っています。");
+else if (corr.score === null && corr.manualPct === null) bits.push("スコア・手動補正がどちらも未入力のため、実質の補正は 0 です（どちらか一方を入力してください）。");
 preview.classList.add("show");
 preview.textContent = "今回の補正： " + corrSummaryText(corr) +
 "　［平均 " + fmtTime(corr.stats.mean) + "／標準偏差 " + corr.stats.sd.toFixed(2) + " 秒で計算" +
-(corr.score!== null? "／スコア " + (corr.score >= 0? "+": "") + corr.score: "") +
+(corr.score!== null? "／スコア " + fmtScore(corr.score): "") +
 (corr.manualPct!== null? "／手動 " + (corr.manualPct >= 0? "+": "") + corr.manualPct + "%": "") + "］" +
 (bits.length? " " + bits.join(""): "");
 }
@@ -1839,6 +2261,7 @@ function saveCorrection(){
 try{
 localStorage.setItem(CORR_KEY, JSON.stringify({
 on: $("corrToggle").checked,
+source: corrSourceMode(),
 score: $("corrScore").value,
 manual: $("corrManual").value
 }));
@@ -1849,16 +2272,23 @@ try{
 var v = JSON.parse(localStorage.getItem(CORR_KEY) || "null");
 if (v){
 $("corrToggle").checked =!!v.on;
+if (v.source === "auto" || v.source === "manual") $("corrSource").value = v.source;
 if (typeof v.score === "string") $("corrScore").value = v.score;
 if (typeof v.manual === "string") $("corrManual").value = v.manual;
 }
 }catch(e){}
+syncCorrSourceUI();
+loadFlukeData();
+renderFlukeResult();
 updateCorrPreview();
 }
 ["corrToggle", "corrScore", "corrManual"].forEach(function(id){
 $(id).addEventListener("change", function(){ saveCorrection(); updateCorrPreview();});
 $(id).addEventListener("input", function(){ saveCorrection(); updateCorrPreview();});
 });
+$("corrSource").addEventListener("change", function(){ syncCorrSourceUI(); saveCorrection(); updateCorrPreview();});
+$("flukeCalcBtn").addEventListener("click", computeFlukeScores);
+$("flukeWcaId").addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); computeFlukeScores();}});
 
 /* ================= 実績ベース計算（決定的・乱数なし） ================= */
 /* 単発系: 対象プールの全ソルブから目標を満たす割合 p を実測し、
@@ -2013,7 +2443,7 @@ return b? b.getAttribute("data-goal"): "direct";
 
 /* PBモード：ツール全体がPB更新シミュレーターとして振る舞う（直接指定の目標値は一切使わない） */
 function runPbSimulation(pool){
-var corr = getCorrection(pool);
+var corr = getCorrection(pool, selectedPb.eventId);
 var effPool = effectivePool(pool, corr);
 var pbRes = simulatePB(effPool, selectedPb);
 var evName = eventName(selectedPb.eventId);
@@ -2054,7 +2484,7 @@ evName + "の" + parts.join("、") + "でした。" +
 (corr.on? " " + corrSummaryText(corr) + "で計算しています。": "");
 var corrNote = $("corrResultNote");
 if (corr.on){
-corrNote.textContent = corrSummaryText(corr) + " — スコア" + (corr.score!== null? " " + (corr.score >= 0? "+": "") + corr.score: " 未入力") + "／手動補正" + (corr.manualPct!== null? " " + (corr.manualPct >= 0? "+": "") + corr.manualPct + "%": " 未入力") + " を、プール平均 " + fmtTime(corr.stats.mean) + "・標準偏差 " + corr.stats.sd.toFixed(2) + " 秒に変換式どおり適用しました。";
+corrNote.textContent = corrDetailText(corr);
 corrNote.classList.add("show");
 } else {
 corrNote.textContent = "";
@@ -2170,7 +2600,7 @@ var btn = $("runBtn");
 btn.disabled = true; btn.textContent = "計算中…";
 setTimeout(function(){
 try{
-var corr = getCorrection(pool);
+var corr = getCorrection(pool, directEventId());
 var effPool = effectivePool(pool, corr);
 var main = simulate(effPool, target, mode, cutoffN, 0);
 var shifts = [0.5, 1.0, 2.0];
@@ -2181,7 +2611,7 @@ if (selectedPb){
 if (csTimerData){
 var mpb = getEventPool(selectedPb.eventId);
 if (mpb.length >= 5 && mpb.some(function(s){ return!s.dnf;})){
-var pcorr = getCorrection(mpb);
+var pcorr = getCorrection(mpb, selectedPb.eventId);
 pbRes = simulatePB(effectivePool(mpb, pcorr), selectedPb);
 }
 } else {
@@ -2209,7 +2639,7 @@ verdictText(main.prob) +
 (corr.on? " " + corrSummaryText(corr) + "で計算しています。": "");
 var corrNote = $("corrResultNote");
 if (corr.on){
-corrNote.textContent = corrSummaryText(corr) + " — スコア" + (corr.score!== null? " " + (corr.score >= 0? "+": "") + corr.score: " 未入力") + "／手動補正" + (corr.manualPct!== null? " " + (corr.manualPct >= 0? "+": "") + corr.manualPct + "%": " 未入力") + " を、プール平均 " + fmtTime(corr.stats.mean) + "・標準偏差 " + corr.stats.sd.toFixed(2) + " 秒に変換式どおり適用しました。";
+corrNote.textContent = corrDetailText(corr);
 corrNote.classList.add("show");
 } else {
 corrNote.textContent = "";
@@ -2429,7 +2859,10 @@ renderFavs();
 renderTargetFavs();
 try{
 var savedWcaId = localStorage.getItem(WCAID_KEY);
-if (savedWcaId) $("wcaIdInput").value = savedWcaId;
+if (savedWcaId){
+$("wcaIdInput").value = savedWcaId;
+if (!$("flukeWcaId").value) $("flukeWcaId").value = savedWcaId;
+}
 }catch(e){}
 restoreCorrection();
 updateStats();
