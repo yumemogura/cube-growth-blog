@@ -38,9 +38,11 @@ header.hero{padding:24px 20px 20px;margin-top:4px;background:var(--bg2);border:1
 .hero h1{font-size:clamp(30px,7vw,46px);line-height:1.18;margin:0 0 10px;font-weight:900}
 .hero h1 .accent{color:var(--accent)}
 .hero p.lead{margin:0;color:var(--muted);font-size:15.5px;max-width:680px}
-.hero .how{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
-.hero .how span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:#ffffff;border-radius:999px;padding:5px 11px}
-.hero .how span b{color:var(--text);font-weight:700}
+.hero .how{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.how-step{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--text)}
+.how-num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;line-height:1}
+.how-num.done{background:var(--teal);font-size:12px}
+.how-arrow{color:var(--muted2);font-weight:800;font-size:13px;line-height:1}
 
 section.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 16px 20px;margin-top:18px}
 section.card>h2{font-size:21px;margin:0 0 4px;font-weight:800;display:flex;align-items:center;gap:9px}
@@ -143,6 +145,15 @@ select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;pad
 .ev-sep{color:var(--muted2);font-size:13px}
 .ev-note{font-size:13.5px;color:var(--muted2);font-weight:600;line-height:1.45}
 .ev-note.warn{color:#b45309}
+/* ---- ブロック直下の分布グラフ ---- */
+.ev-hist{margin-top:10px;border-top:1px solid var(--line-soft);padding-top:9px;cursor:default}
+.ev-hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ev-hist-cap{font-size:12.5px;font-weight:700;color:var(--muted)}
+.ev-hist-toggle{display:inline-flex;gap:4px}
+.ev-hist-toggle button{border:1px solid var(--line);background:var(--bg2);color:var(--muted);border-radius:8px;padding:4px 14px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:2rem}
+.ev-hist-toggle button.on{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+canvas.hist.hist-mini{height:118px;margin-top:8px}
+.ev-hist .hist-legend{margin-top:6px}
 body.corr-on .ev-block .cv{color:var(--corr)}
 @media (max-width:640px){
 .wrap{padding:16px 10px 40px}
@@ -219,9 +230,11 @@ footer p{margin:0 0 8px}
 <p class="trial-note" data-i18n="trialNote">このページは試験中です。内容は予告なく変わることがあります。</p>
 <p class="lead" data-i18n="lead">csTimerの練習記録と大会を選ぶだけで、全種目の期待タイム・カットオフ達成確率・PB更新確率・予想順位が一覧で分かります。</p>
 <div class="how">
-<span><b>1</b> <span data-i18n="how1">記録を入れる</span></span>
-<span><b>2</b> <span data-i18n="how2">大会を選ぶ</span></span>
-<span><b>→</b> <span data-i18n="how3">全種目の一覧と詳細が出ます</span></span>
+<span class="how-step"><span class="how-num">1</span><span data-i18n="how1">記録を入れる</span></span>
+<span class="how-arrow" aria-hidden="true">→</span>
+<span class="how-step"><span class="how-num">2</span><span data-i18n="how2">大会を選ぶ</span></span>
+<span class="how-arrow" aria-hidden="true">→</span>
+<span class="how-step"><span class="how-num done">✓</span><span data-i18n="how3">全種目の一覧と詳細が出ます</span></span>
 </div>
 </header>
 
@@ -424,26 +437,6 @@ footer p{margin:0 0 8px}
 <p class="hint" id="hypoNote" style="margin-bottom:0"></p>
 </div>
 
-<div id="histArea">
-<div class="hist-cap" id="histSingleCap"></div>
-<canvas class="hist" id="histSingle" width="800" height="220"></canvas>
-<div class="hist-legend">
-<span><span class="sw" style="background:var(--green)"></span><span data-i18n="legendFast">ラインより速い記録</span></span>
-<span><span class="sw" style="background:#5b7183"></span><span data-i18n="legendSlow">ラインより遅い記録</span></span>
-<span><span class="sw" style="background:#d97706"></span><span data-i18n="legendCut">カットオフ</span></span>
-<span><span class="sw" style="background:var(--teal)"></span><span data-i18n="legendPb">PB</span></span>
-<span id="dnfShareNote"></span>
-</div>
-<div class="hist-cap" id="histAvgCap"></div>
-<canvas class="hist" id="histAvg" width="800" height="220"></canvas>
-<div class="hist-legend">
-<span><span class="sw" style="background:var(--green)"></span><span data-i18n="legendFast2">PB平均より速い記録</span></span>
-<span><span class="sw" style="background:#5b7183"></span><span data-i18n="legendSlow2">PB平均より遅い記録</span></span>
-<span><span class="sw" style="background:var(--teal)"></span><span data-i18n="legendPbAvg">PB平均ライン</span></span>
-<span id="dnfShareNoteAvg"></span>
-</div>
-</div>
-
 <details class="adv" id="sensDetails"><summary data-i18n="sensTitle">詳細：感度分析（速くなったらどうなるか）</summary>
 <h3 style="margin:8px 0 0;font-size:15px" data-i18n="sensHead">感度分析 — もし全体が速くなったら</h3>
 <p class="hint" id="sensTargetNote" style="margin-top:2px"></p>
@@ -512,11 +505,11 @@ colEvent: "種目", colExpSingle: "期待\n単発", colExpAvg: "期待\n平均",
 blkExpected: "期待", blkPb: "PB", blkPbProb: "PB更新確率", blkCutoff: "カットオフ", blkCutoffProb: "達成確率", blkRank: "予想順位",
 blkSingle: "単発", blkAvg: "平均", pbNone: "公式PBなし",
 rankNoData: "順位データなし", rankNoPb: "PBなし",
-overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。種目を選ぶと下に詳細が出ます。",
+overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。種目を選ぶと下に詳細が出ます。",
 overviewEmpty: "まだ大会が選ばれていません。ステップ2で大会を選んでください。",
 expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う記録",
 legendFast: "ラインより速い記録", legendSlow: "ラインより遅い記録", legendCut: "カットオフ", legendPb: "PB",
-legendFast2: "PB平均より速い記録", legendSlow2: "PB平均より遅い記録", legendPbAvg: "PB平均ライン",
+legendFast2: "PB平均より速い記録", legendSlow2: "PB平均より遅い記録", legendPbAvg: "PB平均ライン", legendTl: "制限時間",
 sensTitle: "詳細：感度分析（速くなったらどうなるか）", sensHead: "感度分析 — もし全体が速くなったら",
 sensColShift: "記録プールの補正", sensColProb: "達成確率", sensColDiff: "変化",
 copyBtn: "結果テキストをコピー", copyNote: "選択中の種目の要約をコピーします。",
@@ -656,11 +649,11 @@ colEvent: "Event", colExpSingle: "Exp.\nsingle", colExpAvg: "Exp.\naverage", col
 blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB chance", blkCutoff: "Cutoff", blkCutoffProb: "Chance", blkRank: "Predicted rank",
 blkSingle: "Single", blkAvg: "Average", pbNone: "No official PB",
 rankNoData: "No seeding data", rankNoPb: "No PB",
-overviewNote: "Expected single = average of the best of each block the size of the round's attempt count. Expected average = mean of actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Select an event for details below.",
+overviewNote: "Expected single = average of the best of each block the size of the round's attempt count. Expected average = mean of actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Each event's distribution graph sits right under it — switch between single and average. Select an event for details below.",
 overviewEmpty: "No competition selected yet. Pick one in step 2.",
 expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Records used",
 legendFast: "Faster than the line", legendSlow: "Slower than the line", legendCut: "Cutoff", legendPb: "PB",
-legendFast2: "Faster than PB average", legendSlow2: "Slower than PB average", legendPbAvg: "PB average line",
+legendFast2: "Faster than PB average", legendSlow2: "Slower than PB average", legendPbAvg: "PB average line", legendTl: "Time limit",
 sensTitle: "Details: sensitivity analysis", sensHead: "Sensitivity — if everything got faster",
 sensColShift: "Pool adjustment", sensColProb: "Chance", sensColDiff: "Change",
 copyBtn: "Copy result text", copyNote: "Copies a summary of the selected event.",
@@ -1748,6 +1741,7 @@ var currentAcceptedIds = {}; /* accepted な登録者の WCA ID（大文字）�
 var currentSeedingHasData = false; /* WCIFに accepted な登録者が1人でもいるか（いなければ「順位データなし」） */
 var selectedEventId = null;
 var hypoCustomByEvent = {}; /* 種目ごとの任意タイム入力（このセッション内だけ保持） */
+var histModeByEvent = {}; /* 種目ごとのブロック内グラフ表示モード（"single" | "avg"、このセッション内だけ保持） */
 function buildSeeding(wcif){
 var out = {};
 var persons = (Array.isArray(wcif.persons)? wcif.persons: []).filter(function(p){
@@ -1811,12 +1805,13 @@ currentWcifEvents = (Array.isArray(wcif.events)? wcif.events: []).map(function(e
 return {
 eventId: ev.id,
 rounds: (Array.isArray(ev.rounds)? ev.rounds: []).map(function(rd){
-return { format: rd.format, cutoff: rd.cutoff || null, advancementCondition: rd.advancementCondition || null};
+return { format: rd.format, cutoff: rd.cutoff || null, timeLimit: rd.timeLimit || null, advancementCondition: rd.advancementCondition || null};
 })
 };
 }).filter(function(e){ return e.rounds.length > 0;});
 selectedEventId = currentWcifEvents.length? currentWcifEvents[0].eventId: null;
 hypoCustomByEvent = {};
+histModeByEvent = {};
 renderOverview();
 $("sec-result").scrollIntoView({ behavior: "smooth", block: "start"});
 }
@@ -1853,7 +1848,7 @@ var out = {
 eventId: eventId, round1: r1, pool: pool, effPool: effPool, corr: corr,
 hasPool: hasPool, poolCount: pool.length,
 expSingle: { value: null, blocks: 0 }, expAvg: { value: null, count: 0 },
-cutoff: null, cutoffProb: null, cutoffEv: null,
+cutoff: null, cutoffProb: null, cutoffEv: null, timeLimit: null,
 pb: null, pbRes: null,
 rank: null, rankTotal: 0, rankState: "noid", borderAvgCs: null, mySeed: null,
 hypoExp: null, hypoPb: null, hypoPrimary: null
@@ -1869,6 +1864,9 @@ var sim = simulate(effPool, out.cutoff.sec, "cutoff", out.cutoff.n, 0);
 out.cutoffProb = sim.prob;
 out.cutoffEv = sim;
 }
+}
+if (r1.timeLimit && typeof r1.timeLimit.attemptResult === "number"){
+out.timeLimit = r1.timeLimit.attemptResult / 100;
 }
 var rec = pbRecordFor(eventId);
 if (rec){
@@ -2081,11 +2079,49 @@ else if (s.rankState === "nodata") rankCells = [vNote(t("rankNoData"))];
 else if (s.rankState === "nopb") rankCells = [vNote(t("rankNoPb"))];
 else rankCells = [vNote(t("rankNotReg"))];
 blk.appendChild(brow(t("blkRank"), rankCells));
+/* 分布グラフをブロック直下に置く（記録不足の種目はグラフの代わりにその旨を表示） */
+var histRefs = null;
+if (s.hasPool){
+var histWrap = document.createElement("div");
+histWrap.className = "ev-hist";
+var histTop = document.createElement("div");
+histTop.className = "ev-hist-top";
+var histCap = document.createElement("span");
+histCap.className = "ev-hist-cap";
+var histTog = document.createElement("span");
+histTog.className = "ev-hist-toggle";
+var btnS = document.createElement("button");
+btnS.type = "button"; btnS.textContent = t("blkSingle");
+var btnA = document.createElement("button");
+btnA.type = "button"; btnA.textContent = t("blkAvg");
+histTog.appendChild(btnS); histTog.appendChild(btnA);
+histTop.appendChild(histCap); histTop.appendChild(histTog);
+var histCanvas = document.createElement("canvas");
+histCanvas.className = "hist hist-mini";
+var histLegend = document.createElement("div");
+histLegend.className = "hist-legend";
+histWrap.appendChild(histTop); histWrap.appendChild(histCanvas); histWrap.appendChild(histLegend);
+blk.appendChild(histWrap);
+histRefs = { cap: histCap, canvas: histCanvas, legend: histLegend, btnS: btnS, btnA: btnA };
+(function(refs, sum){
+refs.btnS.addEventListener("click", function(e){ e.stopPropagation(); histModeByEvent[sum.eventId] = "single"; drawBlockHist(sum, refs);});
+refs.btnA.addEventListener("click", function(e){ e.stopPropagation(); histModeByEvent[sum.eventId] = "avg"; drawBlockHist(sum, refs);});
+})(histRefs, s);
+} else {
+var noHist = document.createElement("div");
+noHist.className = "ev-hist";
+var noHistNote = document.createElement("div");
+noHistNote.className = "ev-note";
+noHistNote.textContent = t("insufficient");
+noHist.appendChild(noHistNote);
+blk.appendChild(noHist);
+}
 (function(eid){
 blk.addEventListener("click", function(){ selectEvent(eid);});
 blk.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); selectEvent(eid);}});
 })(ev.eventId);
 body.appendChild(blk);
+if (histRefs) drawBlockHist(s, histRefs);
 });
 updateCorrStatus();
 renderDetail();
@@ -2103,7 +2139,7 @@ renderDetail();
 function drawHistogram(canvas, metrics, lines){
 var dpr = window.devicePixelRatio || 1;
 var cssW = canvas.clientWidth || 800;
-var cssH = 220;
+var cssH = canvas.clientHeight || 220;
 canvas.width = Math.round(cssW * dpr);
 canvas.height = Math.round(cssH * dpr);
 var ctx = canvas.getContext("2d");
@@ -2160,6 +2196,54 @@ ctx.fillStyle = axisColor; ctx.font = "11px sans-serif";
 ctx.textAlign = "left"; ctx.fillText(fmtTime(Math.max(0, min)), plotL, cssH - 12);
 ctx.textAlign = "right"; ctx.fillText(fmtTime(max), plotR, cssH - 12);
 ctx.textAlign = "center"; ctx.fillText(fmtTime((min + max) / 2), cssW / 2, cssH - 12);
+}
+/* ブロック直下のコンパクトな分布グラフ。単発／平均を切り替え、補正ON時は補正後プール（s.effPool）で描く */
+function drawBlockHist(s, refs){
+var mode = histModeByEvent[s.eventId] || "single";
+refs.btnS.classList.toggle("on", mode === "single");
+refs.btnA.classList.toggle("on", mode === "avg");
+var fmtAvg = pbAvgFormat(s.eventId);
+function legendSpan(color, label){
+var span = document.createElement("span");
+var sw = document.createElement("span");
+sw.className = "sw"; sw.style.background = color;
+span.appendChild(sw);
+span.appendChild(document.createTextNode(label));
+return span;
+}
+refs.legend.innerHTML = "";
+if (mode === "single"){
+refs.cap.textContent = t("histSingleCap");
+var times = [];
+s.effPool.forEach(function(x){ if (!x.dnf) times.push(x.time);});
+var lines = [];
+if (s.cutoff) lines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
+if (s.pb && s.pb.singleCs) lines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
+if (s.timeLimit) lines.push({ value: s.timeLimit, label: (lang === "ja"? "制限時間 ": "Time limit ") + fmtTime(s.timeLimit), color: "#dc2626" });
+drawHistogram(refs.canvas, times, lines);
+refs.legend.appendChild(legendSpan("#059669", t("legendFast")));
+refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow")));
+if (s.cutoff) refs.legend.appendChild(legendSpan("#d97706", t("legendCut")));
+if (s.pb && s.pb.singleCs) refs.legend.appendChild(legendSpan("#0d9488", t("legendPb")));
+if (s.timeLimit) refs.legend.appendChild(legendSpan("#dc2626", t("legendTl")));
+var ss = singleStats(s.effPool, s.cutoff? s.cutoff.sec: (s.pb && s.pb.singleCs? s.pb.singleCs / 100: 0), false);
+var note = document.createElement("span");
+note.textContent = ss.dnfCount > 0? t("dnfNote", { n: ss.n, d: ss.dnfCount, p: (ss.n? ss.dnfCount / ss.n * 100: 0).toFixed(1) }): t("dnfNone");
+refs.legend.appendChild(note);
+} else {
+refs.cap.textContent = t("histAvgCap", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
+var avgSize = fmtAvg === "mo3"? 3: 5;
+var as = avgStats(s.effPool, avgSize, 0, false);
+var avgLines = [];
+if (s.pb && s.pb.avgCs) avgLines.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
+drawHistogram(refs.canvas, as.metrics, avgLines);
+refs.legend.appendChild(legendSpan("#059669", t("legendFast2")));
+refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow2")));
+if (s.pb && s.pb.avgCs) refs.legend.appendChild(legendSpan("#0d9488", t("legendPbAvg")));
+var note2 = document.createElement("span");
+note2.textContent = as.dnfWindows > 0? t("dnfNoteAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5", n: as.total, d: as.dnfWindows, p: (as.total? as.dnfWindows / as.total * 100: 0).toFixed(1) }): t("dnfNoneAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
+refs.legend.appendChild(note2);
+}
 }
 function statsText(pool){
 var times = pool.filter(function(s){ return!s.dnf;}).map(function(s){ return s.time;});
@@ -2259,28 +2343,7 @@ corrNote.classList.add("show");
 renderSeedBox(s);
 /* タイム別の予想順位（登録者リストにいない種目） */
 renderHypoBox(s);
-/* ヒストグラム */
-var histArea = $("histArea");
-if (!s.hasPool){ histArea.style.display = "none";}
-else {
-histArea.style.display = "block";
-var singleTimes = [];
-s.effPool.forEach(function(x){ if (!x.dnf) singleTimes.push(x.time);});
-var singleLines = [];
-if (s.cutoff) singleLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
-if (s.pb && s.pb.singleCs) singleLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
-$("histSingleCap").textContent = t("histSingleCap");
-drawHistogram($("histSingle"), singleTimes, singleLines);
-var ss = singleStats(s.effPool, s.cutoff? s.cutoff.sec: (s.pb && s.pb.singleCs? s.pb.singleCs / 100: 0), false);
-$("dnfShareNote").textContent = ss.dnfCount > 0? t("dnfNote", { n: ss.n, d: ss.dnfCount, p: (ss.n? ss.dnfCount / ss.n * 100: 0).toFixed(1) }): t("dnfNone");
-var avgSize = fmtAvg === "mo3"? 3: 5;
-var as = avgStats(s.effPool, avgSize, 0, false);
-$("histAvgCap").textContent = t("histAvgCap", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
-var avgLines = [];
-if (s.pb && s.pb.avgCs) avgLines.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
-drawHistogram($("histAvg"), as.metrics, avgLines);
-$("dnfShareNoteAvg").textContent = as.dnfWindows > 0? t("dnfNoteAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5", n: as.total, d: as.dnfWindows, p: (as.total? as.dnfWindows / as.total * 100: 0).toFixed(1) }): t("dnfNoneAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
-}
+/* 分布グラフは各種目ブロックの直下に移したため、詳細パネルには置かない */
 /* 感度分析：カットオフ優先、無ければPB平均 */
 var sensBody = $("sensBody");
 sensBody.innerHTML = "";
@@ -2493,6 +2556,13 @@ applyLang();
 updateCorrToggleUI();
 updateCorrStatus();
 })();
+/* 横幅が変わったら（回転・リサイズ）ブロック内グラフを新しい幅で描き直す */
+var lastWinW = window.innerWidth;
+window.addEventListener("resize", function(){
+if (window.innerWidth === lastWinW) return;
+lastWinW = window.innerWidth;
+if (currentComp) renderOverview();
+});
 </script>
 </body>
 </html>
