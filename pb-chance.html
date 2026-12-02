@@ -119,6 +119,7 @@ details.adv>summary{cursor:pointer;font-weight:800;font-size:14.5px;min-height:2
 .map-name{font-weight:700;font-size:14px}
 .map-meta{font-size:12px;color:var(--muted2)}
 select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;padding:7px 9px}
+.map-warn{margin-top:6px;font-size:12.5px;font-weight:700;line-height:1.5;color:#92400e;background:rgba(217,119,6,.10);border:1px solid rgba(217,119,6,.45);border-radius:8px;padding:6px 9px}
 
 /* ---- 補正バー ---- */
 .corr-bar{background:#ffffff;border:1px solid rgba(234,88,12,.45);border-radius:12px;padding:14px;margin-bottom:16px}
@@ -428,7 +429,7 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 
 <footer id="footerBlock">
 <h3 data-i18n="footerHead">計算方法と注意</h3>
-<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。</p>
+<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。</p>
 <p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
 <p class="credit" data-i18n="credit">開発者 ゆめもぐら</p>
@@ -492,13 +493,14 @@ sensTitle: "詳細：感度分析（速くなったらどうなるか）", sensH
 sensColShift: "記録プールの補正", sensColProb: "達成確率", sensColDiff: "変化",
 copyBtn: "結果テキストをコピー", copyNote: "選択中の種目の要約をコピーします。",
 footerHead: "計算方法と注意",
-footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。",
+footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。",
 footerPrivacy: "入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。",
 footerNote: "このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。",
 /* dynamic */
 langBtn: "English", favLoad: "読み込む", favRemove: "外す",
 favAddLabel: "お気に入りに追加", favDelLabel: "お気に入りから外す",
 excluded: "対象外", autoJudge: "自動判定： ", noMatch: "対応なし",
+warnOutlier: "⚠ 平均が他のセッションと大きく違います。部分練習なら「対象外」を検討してください",
 scrUnset333: "スクランブル未設定 → 3x3x3として判定", scrUnset: "スクランブル未設定",
 poolSummary: "現在のプール： ", poolNone: "対応するセッションがありません。",
 recordsUnit: "件", insufficient: "記録不足", noData: "—",
@@ -649,12 +651,13 @@ sensTitle: "Details: sensitivity analysis", sensHead: "Sensitivity — if everyt
 sensColShift: "Pool adjustment", sensColProb: "Chance", sensColDiff: "Change",
 copyBtn: "Copy result text", copyNote: "Copies a summary of the selected event.",
 footerHead: "How it works & notes",
-footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average.",
+footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average. PB update chances are an approximation based on empirical rates counted from overlapping sliding windows (the windows are not independent of each other).",
 footerPrivacy: "Your records, favorite competitions, WCA ID, correction settings and computed comp-day scores are stored only in this browser and are never sent to or stored on a server. Storage uses this device's localStorage. The only external requests are GET requests to the official WCA API (www.worldcubeassociation.org) for competition data, official PBs and official results.",
 footerNote: "This is an unofficial fan-made tool and is not affiliated with the World Cube Association (WCA). Always check official cutoffs and advancement conditions on each competition's official page.",
 langBtn: "日本語", favLoad: "Load", favRemove: "Remove",
 favAddLabel: "Add to favorites", favDelLabel: "Remove from favorites",
 excluded: "Excluded", autoJudge: "Auto: ", noMatch: "No match",
+warnOutlier: "⚠ This session's average differs greatly from the other sessions. If it is partial practice, consider excluding it.",
 scrUnset333: "No scramble set → treated as 3x3x3", scrUnset: "No scramble set",
 poolSummary: "Current pools: ", poolNone: "No sessions are mapped.",
 recordsUnit: "", insufficient: "Not enough records", noData: "—",
@@ -1024,7 +1027,7 @@ en: { "333": "3x3x3", "222": "2x2x2", "444": "4x4x4", "555": "5x5x5", "666": "6x
 };
 function eventName(id){ return (EVENT_NAMES[lang] && EVENT_NAMES[lang][id]) || EVENT_NAMES.ja[id] || id;}
 var FORMAT_NAMES = { "a": "Ao5", "m": "Mo3", "1": "Bo1", "2": "Bo2", "3": "Bo3"};
-var SCR_MAP = {"333":"333","333oh":"333oh","333ni":"333bf","333bld":"333bf","222so":"222","222":"222","222wca":"222","444wca":"444","444":"444","555wca":"555","555":"555","666wca":"666","666":"666","777wca":"777","777":"777","444bld":"444bf","555bld":"555bf","clkwca":"clock","clock":"clock","mgmp":"minx","pyrso":"pyram","skbso":"skewb","sqrs":"sq1","333fm":"333fm","fto":"fto"};
+var SCR_MAP = {"333":"333","333oh":"333oh","333ni":"333bf","r3ni":"333bf","333bld":"333bf","333mbf":"333mbf","333mbld":"333mbf","222so":"222","222":"222","222wca":"222","444wca":"444","444":"444","444ni":"444bf","444bld":"444bf","555wca":"555","555":"555","555ni":"555bf","555bld":"555bf","666wca":"666","666":"666","777wca":"777","777":"777","clkwca":"clock","clk":"clock","clock":"clock","mgmp":"minx","mgmso":"minx","pyrso":"pyram","pyr":"pyram","skbso":"skewb","skb":"skewb","sqrs":"sq1","sq1":"sq1","333fm":"333fm","fto":"fto","ftoso":"fto"};
 var ALL_EVENT_IDS = ["333","222","444","555","666","777","333oh","333bf","444bf","555bf","333fm","333mbf","clock","minx","pyram","skewb","sq1","fto"];
 var MAP_KEY = "cutoff-chance-session-map";
 var sessionEventOverride = {};
@@ -1071,6 +1074,32 @@ function getEventPool(eventId){
 if (!csTimerData) return [];
 return filterByPeriod(getMergedSolvesForEvent(eventId));
 }
+function medianOf(nums){
+if (!nums.length) return null;
+var a = nums.slice().sort(function(x, y){ return x - y;});
+var mid = Math.floor(a.length / 2);
+return a.length % 2? a[mid]: (a[mid - 1] + a[mid]) / 2;
+}
+/* セッション平均が、統合先プール（そのセッションを除いた残り・全期間）の中央値から大きく外れているか。
+   部分練習（速すぎる側）や別種目の混入（遅すぎる側）を、黙って統計を歪める前に知らせるための表示専用チェック */
+function sessionOutlierWarn(key){
+var evId = effectiveEventForSession(key);
+if (!evId ||!csTimerData ||!csTimerData[key]) return false;
+var own = [];
+csTimerData[key].solves.forEach(function(s){ if (!s.dnf && typeof s.time === "number") own.push(s.time);});
+if (own.length < 5) return false;
+var rest = [];
+getSessionsForEvent(evId).forEach(function(k){
+if (k === key) return;
+csTimerData[k].solves.forEach(function(s){ if (!s.dnf && typeof s.time === "number") rest.push(s.time);});
+});
+if (rest.length < 10) return false;
+var med = medianOf(rest);
+if (!med) return false;
+var sum = 0; own.forEach(function(x){ sum += x;});
+var mean = sum / own.length;
+return mean < med * 0.7 || mean > med * 1.4;
+}
 function renderMappingUI(){
 var block = $("mappingBlock");
 if (!block) return;
@@ -1096,6 +1125,12 @@ var autoNote = document.createElement("div");
 autoNote.className = "map-meta";
 autoNote.textContent = t("autoJudge") + (auto? eventName(auto): t("noMatch"));
 info.appendChild(nm); info.appendChild(meta); info.appendChild(autoNote);
+if (sessionOutlierWarn(k)){
+var warn = document.createElement("div");
+warn.className = "map-warn";
+warn.textContent = t("warnOutlier");
+info.appendChild(warn);
+}
 var sel = document.createElement("select");
 sel.className = "map-select";
 sel.setAttribute("data-key", k);
@@ -1133,7 +1168,7 @@ var auto = autoEventForSession(key);
 if (value === (auto || "")) delete sessionEventOverride[key];
 else sessionEventOverride[key] = value;
 saveSessionOverrides();
-updateMappingSummary();
+renderMappingUI();
 if (currentComp) renderOverview();
 }
 </script>
@@ -1440,34 +1475,61 @@ var overall = null;
 if (all.length){ var s2 = 0; all.forEach(function(v){ s2 += v;}); overall = s2 / all.length;}
 return { events: events, overall: overall, totalCells: all.length};
 }
+var COMP_DATE_CACHE_KEY = "cutoff-chance-comp-dates-v1";
+function loadCompDateCache(){
+try{
+var v = JSON.parse(localStorage.getItem(COMP_DATE_CACHE_KEY) || "{}");
+return (v && typeof v === "object" &&!Array.isArray(v))? v: {};
+}catch(e){ return {};}
+}
+function saveCompDateCache(cache){
+try{ localStorage.setItem(COMP_DATE_CACHE_KEY, JSON.stringify(cache));}catch(e){}
+}
 function fetchCompDates(id, results){
-/* 大会前14日間の窓を決めるため、出場した大会の開催日を competitions API から取得する（元の方式） */
+/* 大会前14日間の窓を決めるため、出場した大会の開催日を取得する。
+   開催日は変わらない情報なので localStorage にキャッシュし、再計算時はキャッシュを優先してAPI呼び出しを減らす */
+var needed = {};
+results.forEach(function(r){ if (r && r.competition_id) needed[r.competition_id] = true;});
+var neededIds = Object.keys(needed);
+var cache = loadCompDateCache();
+var map = {};
+var missing = [];
+neededIds.forEach(function(cid){
+if (typeof cache[cid] === "number" && isFinite(cache[cid])) map[cid] = cache[cid];
+else missing.push(cid);
+});
+if (!missing.length) return Promise.resolve(map);
+function fetchIndividually(idsToFetch){
+return Promise.all(idsToFetch.map(function(cid){
+return fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(cid))
+.then(function(r){ return r.ok? r.json(): null;})
+.catch(function(){ return null;});
+})).then(function(list){
+list.forEach(function(c, i){ if (c){ var s = compDayStartSec(c); if (s!== null){ map[idsToFetch[i]] = s; cache[idsToFetch[i]] = s;}}});
+saveCompDateCache(cache);
+return map;
+});
+}
 return fetch("https://www.worldcubeassociation.org/api/v0/persons/" + encodeURIComponent(id) + "/competitions")
 .then(function(r){
 if (!r.ok) throw new Error("http " + r.status);
 return r.json();
 })
 .then(function(comps){
-var map = {};
 (Array.isArray(comps)? comps: []).forEach(function(c){
-if (c && c.id){ var s = compDayStartSec(c); if (s!== null) map[c.id] = s;}
+if (c && c.id){ var s = compDayStartSec(c); if (s!== null) cache[c.id] = s;}
 });
-return map;
+saveCompDateCache(cache);
+var stillMissing = [];
+missing.forEach(function(cid){
+if (typeof cache[cid] === "number" && isFinite(cache[cid])) map[cid] = cache[cid];
+else stillMissing.push(cid);
+});
+if (!stillMissing.length) return map;
+return fetchIndividually(stillMissing);
 })
 .catch(function(){
-/* 一覧で取れなければ、結果に登場する大会だけを個別に取得する */
-var ids = {};
-results.forEach(function(r){ if (r && r.competition_id) ids[r.competition_id] = true;});
-var keys = Object.keys(ids);
-return Promise.all(keys.map(function(cid){
-return fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(cid))
-.then(function(r){ return r.ok? r.json(): null;})
-.catch(function(){ return null;});
-})).then(function(list){
-var map = {};
-list.forEach(function(c, i){ if (c){ var s = compDayStartSec(c); if (s!== null) map[keys[i]] = s;}});
-return map;
-});
+return fetchIndividually(missing);
 });
 }
 function computeFlukeScores(id){
