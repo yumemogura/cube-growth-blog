@@ -2136,7 +2136,7 @@ renderDetail();
 }
 
 /* ================= 種目詳細 ================= */
-function drawHistogram(canvas, metrics, lines){
+function drawHistogram(canvas, metrics, lines, rangeOverride){
 var dpr = window.devicePixelRatio || 1;
 var cssW = canvas.clientWidth || 800;
 var cssH = canvas.clientHeight || 220;
@@ -2152,12 +2152,16 @@ ctx.fillStyle = axisColor; ctx.font = "13px sans-serif"; ctx.textAlign = "center
 ctx.fillText(lang === "ja"? "数値の取れる記録がありませんでした": "No numeric records", cssW / 2, cssH / 2);
 return;
 }
+var min, max;
+if (rangeOverride && isFinite(rangeOverride.min) && isFinite(rangeOverride.max) && rangeOverride.max > rangeOverride.min){
+min = rangeOverride.min; max = rangeOverride.max;
+} else {
 var vals = metrics.slice();
-lines.forEach(function(l){ vals.push(l.value);});
-var min = Math.min.apply(null, vals);
-var max = Math.max.apply(null, vals);
-var pad = (max - min) * 0.06 + 0.3;
-min -= pad; max += pad;
+var min0 = Math.min.apply(null, vals);
+var max0 = Math.max.apply(null, vals);
+var pad = (max0 - min0) * 0.06 + 0.3;
+min = min0 - pad; max = max0 + pad;
+}
 var bins = 30;
 var counts = new Array(bins).fill(0);
 var binW = (max - min) / bins;
@@ -2212,34 +2216,53 @@ span.appendChild(document.createTextNode(label));
 return span;
 }
 refs.legend.innerHTML = "";
+/* 単発・平均で共通の横軸範囲：両方の分布を包含する範囲＋従来どおりの余白。
+   マーカー線は範囲を広げる理由にはせず、範囲内に自然に入るときだけ描く */
+var singleTimes = [];
+s.effPool.forEach(function(x){ if (!x.dnf) singleTimes.push(x.time);});
+var avgSizeC = fmtAvg === "mo3"? 3: 5;
+var avgStatsC = avgStats(s.effPool, avgSizeC, 0, false);
+var commonRange = null;
+var allVals = singleTimes.concat(avgStatsC.metrics || []);
+if (allVals.length){
+var cMin = Math.min.apply(null, allVals);
+var cMax = Math.max.apply(null, allVals);
+var cPad = (cMax - cMin) * 0.06 + 0.3;
+commonRange = { min: cMin - cPad, max: cMax + cPad };
+}
+function inRange(v){ return !commonRange || (v >= commonRange.min && v <= commonRange.max); }
+function filterLines(arr){ return arr.filter(function(l){ return inRange(l.value); }); }
+function hasLine(arr, color){ return arr.some(function(l){ return l.color === color; }); }
 if (mode === "single"){
 refs.cap.textContent = t("histSingleCap");
-var times = [];
-s.effPool.forEach(function(x){ if (!x.dnf) times.push(x.time);});
-var lines = [];
-if (s.cutoff) lines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
-if (s.pb && s.pb.singleCs) lines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
-if (s.timeLimit) lines.push({ value: s.timeLimit, label: (lang === "ja"? "制限時間 ": "Time limit ") + fmtTime(s.timeLimit), color: "#dc2626" });
-drawHistogram(refs.canvas, times, lines);
+var times = singleTimes;
+var candLines = [];
+if (s.cutoff) candLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
+if (s.pb && s.pb.singleCs) candLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
+if (s.timeLimit) candLines.push({ value: s.timeLimit, label: (lang === "ja"? "制限時間 ": "Time limit ") + fmtTime(s.timeLimit), color: "#dc2626" });
+var lines = filterLines(candLines);
+drawHistogram(refs.canvas, times, lines, commonRange);
 refs.legend.appendChild(legendSpan("#059669", t("legendFast")));
 refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow")));
-if (s.cutoff) refs.legend.appendChild(legendSpan("#d97706", t("legendCut")));
-if (s.pb && s.pb.singleCs) refs.legend.appendChild(legendSpan("#0d9488", t("legendPb")));
-if (s.timeLimit) refs.legend.appendChild(legendSpan("#dc2626", t("legendTl")));
+if (hasLine(lines, "#d97706")) refs.legend.appendChild(legendSpan("#d97706", t("legendCut")));
+if (hasLine(lines, "#0d9488")) refs.legend.appendChild(legendSpan("#0d9488", t("legendPb")));
+if (hasLine(lines, "#dc2626")) refs.legend.appendChild(legendSpan("#dc2626", t("legendTl")));
 var ss = singleStats(s.effPool, s.cutoff? s.cutoff.sec: (s.pb && s.pb.singleCs? s.pb.singleCs / 100: 0), false);
 var note = document.createElement("span");
 note.textContent = ss.dnfCount > 0? t("dnfNote", { n: ss.n, d: ss.dnfCount, p: (ss.n? ss.dnfCount / ss.n * 100: 0).toFixed(1) }): t("dnfNone");
 refs.legend.appendChild(note);
 } else {
 refs.cap.textContent = t("histAvgCap", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
-var avgSize = fmtAvg === "mo3"? 3: 5;
-var as = avgStats(s.effPool, avgSize, 0, false);
-var avgLines = [];
-if (s.pb && s.pb.avgCs) avgLines.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
-drawHistogram(refs.canvas, as.metrics, avgLines);
+var as = avgStatsC;
+var candAvg = [];
+if (s.pb && s.pb.avgCs) candAvg.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
+if (s.cutoff) candAvg.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
+var avgLines = filterLines(candAvg);
+drawHistogram(refs.canvas, as.metrics, avgLines, commonRange);
 refs.legend.appendChild(legendSpan("#059669", t("legendFast2")));
 refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow2")));
-if (s.pb && s.pb.avgCs) refs.legend.appendChild(legendSpan("#0d9488", t("legendPbAvg")));
+if (hasLine(avgLines, "#0d9488")) refs.legend.appendChild(legendSpan("#0d9488", t("legendPbAvg")));
+if (hasLine(avgLines, "#d97706")) refs.legend.appendChild(legendSpan("#d97706", t("legendCut")));
 var note2 = document.createElement("span");
 note2.textContent = as.dnfWindows > 0? t("dnfNoteAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5", n: as.total, d: as.dnfWindows, p: (as.total? as.dnfWindows / as.total * 100: 0).toFixed(1) }): t("dnfNoneAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
 refs.legend.appendChild(note2);
