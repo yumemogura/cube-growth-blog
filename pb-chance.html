@@ -88,6 +88,9 @@ input[type="file"]{max-width:100%;color:var(--muted)}
 #inputMsg.msg.info{background:none;border:none;color:var(--muted)}
 
 .comp-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.comp-feed{margin-top:12px;text-align:center}
+.comp-feed-note{font-size:13px;color:var(--muted2);padding:6px 0;min-height:1.6em}
+.comp-feed .btn{min-width:190px}
 /* ---- 国・地域セレクタ（検索付きドロップダウン） ---- */
 .region-wrap{position:relative;flex:0 1 210px;min-width:160px}
 .region-list{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(24,36,48,.18);z-index:40;padding:4px 0;text-align:left}
@@ -347,6 +350,11 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 
 <div class="msg" id="compMsg" role="status"></div>
 <div class="comp-list" id="compList"></div>
+<div class="comp-feed" id="compFeed" style="display:none">
+<div class="comp-feed-note" id="compFeedNote" role="status"></div>
+<button type="button" class="btn" id="compMoreBtn" data-i18n="compMoreBtn">もっと見る</button>
+<div id="compFeedSentinel" aria-hidden="true" style="height:1px"></div>
+</div>
 
 <details class="adv" id="compFavDetails"><summary data-i18n="favTitle">お気に入り大会</summary>
 <div style="margin-top:6px">
@@ -455,7 +463,7 @@ mappingDesc: "「PB or Fluke?」と同じ対応表（csTimerのスクランブ�
 step2Title: "大会を選ぶ", step2Desc: "大会を選ぶと、全種目の一覧（期待タイム・カットオフ・予想順位）が下に出ます。",
 compSearchLabel: "大会名で検索", regionLabel: "対象地域", regionJP: "日本のみ", regionWorld: "全世界",
 regionPlaceholder: "国名で検索できます", regionNoMatch: "該当する国がありません",
-compSearchBtn: "大会を検索", compSearchHint: "空欄で検索すると、開催日が近い順に今後の大会が表示されます（今後約6か月・最大25件）。",
+compSearchBtn: "大会を検索", compSearchHint: "空欄で検索すると、開催日が近い順に今後の大会が表示されます。下へスクロールすると、さらに先の大会まで自動で読み込まれます。",
 compIdLabel: "大会ID または 大会ページのURLから直接読み込む", compIdBtn: "読み込む",
 favTitle: "お気に入り大会", favHint: "☆を付けた大会をこの端末にだけ保存します。",
 favEmpty: "まだお気に入りはありません。検索結果や読み込んだ大会の ☆ を押すとここに追加されます。",
@@ -541,10 +549,10 @@ corrAppliedNote: "本番強さ補正を適用して計算しています。",
 corrStatusOn: "補正中： {detail}",
 corrStatusOff: "補正はOFFです。WCA IDを入れてボタンを押すと、本番力スコア（PB or Fluke? 方式）を計算して全数値に適用します。",
 corrStatusNeedId: "WCA IDを入力すると補正ボタンが押せます。",
-corrComputing: "本番力スコアを計算中…（公式結果と大会日をWCA公開APIから取得しています）",
-corrNoFile: "本番力スコアの計算にはcsTimerファイルの読み込みが必要です（大会前14日間の練習記録と比べます）。先にステップ1でファイルを読み込んでください。",
+corrComputing: "本番力スコアを計算中…（公式結果をWCA公開APIから取得しています）",
+corrNoFile: "本番力スコアの計算にはcsTimerファイルの読み込みが必要です（今日から14日間の練習記録と公式結果を比べます）。先にステップ1でファイルを読み込んでください。",
 corrBadId: "WCA IDの形式が違うようです（例： 2025TAKA04）。IDを確認してください。",
-corrNoCells: "評価できる公式結果がありませんでした。大会前14日間の練習記録が不足している種目・ラウンドは対象外になります。補正はONにしませんでした。",
+corrNoCells: "評価できる公式結果がありませんでした。今日から14日間の練習記録が不足している種目は対象外になります。補正はONにしませんでした。",
 corrDone: "本番力スコアを計算して補正をONにしました（評価 {n} 件／全体スコア {s}）。一覧の全数値が補正後の値です。",
 corrFetchFail: "公式結果の取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。",
 corrScoreEvent: "PB or Fluke? スコア {s}（{ev}）", corrScoreOverall: "PB or Fluke? スコア {s}（全体）",
@@ -562,6 +570,10 @@ copyFallbackNote: "自動コピーができなかったため、下のテキス�
 copyNeedResult: "先に大会を選んで種目を表示してください。",
 compSearching: "WCA公式APIから大会を検索しています…",
 compFound: "{n} 件の大会が見つかりました。大会を選ぶと全種目の一覧表が表示されます。",
+compShowing: "{n} 件の大会を表示しています。大会を選ぶと全種目の一覧が表示されます。",
+compMoreBtn: "もっと見る", compLoadingMore: "大会を読み込み中…",
+compEnd: "これ以上の大会はありません",
+compMoreFail: "追加の大会を取得できませんでした。通信環境を確認して、もう一度お試しください。",
 compNoneFound: "該当する大会が見つかりませんでした。検索語や対象地域を変えてみてください。",
 compSearchFail: "大会の取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。大会ID・URLの直接入力でも読み込めます。",
 compBadId: "大会ID、または …/competitions/大会ID の形式のURLを入力してください。",
@@ -608,7 +620,7 @@ mappingDesc: "Events are auto-detected using the same mapping as “PB or Fluke?
 step2Title: "Pick a competition", step2Desc: "Picking a competition shows the all-events list (expected times, cutoffs, predicted ranks) below.",
 compSearchLabel: "Search by name", regionLabel: "Region", regionJP: "Japan only", regionWorld: "Worldwide",
 regionPlaceholder: "Type to search countries", regionNoMatch: "No matching country",
-compSearchBtn: "Search", compSearchHint: "Leave the box empty and search to list upcoming competitions in date order (next ~6 months, up to 25).",
+compSearchBtn: "Search", compSearchHint: "Leave the box empty and search to list upcoming competitions in date order. Scroll down to load more, further into the future.",
 compIdLabel: "Load directly by competition ID or page URL", compIdBtn: "Load",
 favTitle: "Favorite competitions", favHint: "Competitions you star are saved on this device only.",
 favEmpty: "No favorites yet. Tap ☆ on a search result or a loaded competition to add it here.",
@@ -693,10 +705,10 @@ corrAppliedNote: "Competition-day correction applied.",
 corrStatusOn: "Correction ON: {detail}",
 corrStatusOff: "Correction is OFF. Enter your WCA ID and press the correction button to compute your comp-day score (PB or Fluke? method) and apply it to every value.",
 corrStatusNeedId: "Enter a WCA ID to enable the correction button.",
-corrComputing: "Computing comp-day score… (fetching official results and competition dates from the WCA public API)",
-corrNoFile: "Computing the comp-day score needs a csTimer file (it compares against the 14 days of practice before each competition). Load a file in step 1 first.",
+corrComputing: "Computing comp-day score… (fetching official results from the WCA public API)",
+corrNoFile: "Computing the comp-day score needs a csTimer file (it compares your official results against your practice from the last 14 days, counting back from today). Load a file in step 1 first.",
 corrBadId: "That WCA ID format looks wrong (e.g. 2025TAKA04). Please check the ID.",
-corrNoCells: "No official results could be evaluated. Rounds/events without 14 days of practice records before the competition are excluded. Correction was not turned on.",
+corrNoCells: "No official results could be evaluated. Events without enough practice records in the last 14 days (counting back from today) are excluded. Correction was not turned on.",
 corrDone: "Comp-day score computed and correction is ON ({n} evaluations / overall score {s}). All values in the list now use the corrected records.",
 corrFetchFail: "Failed to fetch official results. Check your connection or try again later.",
 corrScoreEvent: "PB or Fluke? score {s} ({ev})", corrScoreOverall: "PB or Fluke? score {s} (overall)",
@@ -714,6 +726,10 @@ copyFallbackNote: "Auto-copy failed — long-press / select the text below to co
 copyNeedResult: "Pick a competition and an event first.",
 compSearching: "Searching competitions via the official WCA API…",
 compFound: "Found {n} competitions. Pick one to see the all-events list.",
+compShowing: "Showing {n} competitions. Pick one to see the all-events list.",
+compMoreBtn: "Load more", compLoadingMore: "Loading competitions…",
+compEnd: "No more competitions",
+compMoreFail: "Could not load more competitions. Check your connection and try again.",
 compNoneFound: "No competitions matched. Try different keywords or a different region.",
 compSearchFail: "Failed to fetch competitions. Check your connection or try again later. You can also load by ID / URL directly.",
 compBadId: "Enter a competition ID, or a URL like …/competitions/<ID>.",
@@ -1295,7 +1311,7 @@ $("wcaIdInput").addEventListener("input", function(){ corrFlash = null; updateCo
 $("wcaIdInput").addEventListener("change", function(){ updateCorrToggleUI(); updateCorrStatus();});
 
 /* ================= 本番力スコア（PB or Fluke? 方式） ================= */
-var FLUKE_KEY = "cutoff-chance-fluke-scores";
+var FLUKE_KEY = "cutoff-chance-fluke-scores-v2"; /* v2: 練習窓を大会日基準から今日基準へ変更したため、旧方式のキャッシュは使わない */
 var flukeData = null;
 function fmtScore(v){ return (v >= 0? "+": "") + v.toFixed(2);}
 function pctToScore(pct){
@@ -1343,21 +1359,26 @@ if (ALL_EVENT_IDS.indexOf(evId) < 0) row(eventName(evId), flukeData.events[evId]
 var when = flukeData.computedAt? new Date(flukeData.computedAt): null;
 $("flukeMeta").textContent = t("flukeMeta", { id: flukeData.wcaId || "", when: when && isFinite(when.getTime())? when.toLocaleString(lang === "ja"? "ja-JP": "en-US"): "" });
 }
-function evaluateFluke(results, dates){
+function evaluateFluke(results){
 var perEvent = {};
 var all = [];
+/* 練習窓は「今日から14日間」で固定する（選んだ大会や過去の大会の日付からは数えない）。
+   「使う記録」の期間フィルタ（filterByPeriod）と同じ定義：今日の始まりから13日前の始まりまで */
+var nowD = new Date();
+var todayStartSec = Math.floor(new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime() / 1000);
+var winStart = todayStartSec - 13 * 86400;
+var winEnd = todayStartSec + 86400;
 results.forEach(function(r){
 if (!r) return;
 var evId = r.event_id;
 if (!evId || PB_SKIP_EVENTS[evId]) return;
 var pool = getMergedSolvesForEvent(evId);
 if (!pool.length) return;
-var dateStr = dates[r.competition_id];
-if (!dateStr) return;
-var compStart = Date.parse(dateStr + "T00:00:00Z") / 1000;
-if (!isFinite(compStart)) return;
-var winStart = compStart - 14 * 86400;
-var win = pool.filter(function(s){ return typeof s.ts === "number" && s.ts >= winStart && s.ts < compStart;});
+var win = pool.filter(function(s){
+if (typeof s.ts!== "number" ||!(s.ts > 0)) return false;
+var tsSec = s.ts > 1e11? s.ts / 1000: s.ts;
+return tsSec >= winStart && tsSec < winEnd;
+});
 var fmt = r.format_id || "";
 var attempts = Array.isArray(r.attempts)? r.attempts.length: 0;
 var size = attempts || (fmt === "a"? 5: (fmt === "m"? 3: (parseInt(fmt, 10) || 0)));
@@ -1410,18 +1431,8 @@ return r.json();
 })
 .then(function(results){
 var list = Array.isArray(results)? results: [];
-var cids = {};
-list.forEach(function(r){ if (r && r.competition_id) cids[r.competition_id] = true;});
-var dates = {};
-return Promise.all(Object.keys(cids).map(function(cid){
-return fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(cid))
-.then(function(r){ return r.ok? r.json(): null;})
-.then(function(c){ if (c && c.start_date) dates[cid] = c.start_date;})
-.catch(function(){});
-})).then(function(){ return { results: list, dates: dates};});
-})
-.then(function(bundle){
-var out = evaluateFluke(bundle.results, bundle.dates);
+/* 練習窓は今日基準なので、大会ごとの開催日を取得する必要はない */
+var out = evaluateFluke(list);
 flukeData = { wcaId: id, computedAt: new Date().toISOString(), overall: out.overall, events: out.events};
 saveFlukeData();
 renderFlukeResult();
@@ -1703,14 +1714,59 @@ function f(s){ if (!s) return ""; var p = s.split("-"); return p[0] + "/" + p[1]
 if (c.start_date && c.end_date && c.start_date!== c.end_date) return f(c.start_date) + " - " + f(c.end_date);
 return f(c.start_date || c.end_date);
 }
-function renderCompList(comps){
-var list = $("compList");
-list.innerHTML = "";
-if (!comps.length){
-showMsg($("compMsg"), t("compNoneFound"), "info");
-return;
+/* 曜日付きの長い日付表記（言語に合わせる）。日付は YYYY-MM-DD をUTCとして解釈し、曜日がずれないようにする */
+function parseDateOnly(s){
+if (!s) return null;
+var p = String(s).split("-");
+if (p.length!== 3) return null;
+var d = new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)));
+return isFinite(d.getTime())? d: null;
 }
-comps.forEach(function(c){
+function fmtDateLong(s){
+var d = parseDateOnly(s);
+if (!d) return s || "";
+try{
+if (lang === "ja"){
+var wd = new Intl.DateTimeFormat("ja-JP", { weekday: "short", timeZone: "UTC" }).format(d);
+return d.getUTCFullYear() + "年" + (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日（" + wd + "）";
+}
+return new Intl.DateTimeFormat("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(d);
+}catch(e){ return s || "";}
+}
+function fmtDateRangeLong(start, end){
+if (start && end && start!== end) return fmtDateLong(start) + " – " + fmtDateLong(end);
+return fmtDateLong(start || end);
+}
+/* 会場名を取り出す（APIの venue 文字列／venue.name／venue_name のどれにも対応。無ければ空） */
+function venueNameOf(obj){
+if (!obj) return "";
+if (typeof obj.venue === "string" && obj.venue) return obj.venue;
+if (obj.venue && typeof obj.venue === "object" && obj.venue.name) return String(obj.venue.name);
+if (obj.venue_name) return String(obj.venue_name);
+if (obj.venueName) return String(obj.venueName);
+return "";
+}
+/* 開催場所の表記：会場名＋都市＋国（重複する断片は省く） */
+function compLocationText(venueName, city, country){
+var parts = [];
+[venueName, city, country].forEach(function(x){
+if (!x) return;
+var s = String(x);
+var dup = parts.some(function(p){ return p.indexOf(s) >= 0 || s.indexOf(p) >= 0;});
+if (!dup) parts.push(s);
+});
+return parts.join(" · ");
+}
+/* 選択中大会の見出し用メタ（開催年月日＋開催場所）。言語切替時にも再計算できるよう部品から組み立てる */
+function compMetaText(c){
+var bits = [];
+if (c.startDate || c.endDate) bits.push(fmtDateRangeLong(c.startDate, c.endDate));
+var loc = compLocationText(c.venueName, c.city, c.countryIso2);
+if (loc) bits.push(loc);
+return bits.filter(Boolean).join(" · ");
+}
+function appendCompItem(c){
+var list = $("compList");
 var row = document.createElement("div");
 row.style.display = "flex"; row.style.gap = "8px"; row.style.alignItems = "stretch";
 var item = document.createElement("button");
@@ -1718,7 +1774,7 @@ item.type = "button"; item.className = "comp-item"; item.style.flex = "1 1 auto"
 var main = document.createElement("span"); main.className = "main";
 var nm = document.createElement("span"); nm.className = "name"; nm.textContent = c.name;
 var meta = document.createElement("span"); meta.className = "meta";
-meta.textContent = [fmtDateRange(c), c.city, c.country_iso2].filter(Boolean).join(" · ");
+meta.textContent = [fmtDateRange(c), compLocationText(venueNameOf(c), c.city, c.country_iso2)].filter(Boolean).join(" · ");
 main.appendChild(nm); main.appendChild(document.createElement("br")); main.appendChild(meta);
 item.appendChild(main);
 item.addEventListener("click", function(){ loadCompetition(c.id);});
@@ -1730,7 +1786,6 @@ star.setAttribute("aria-label", isFav(c.id)? t("favDelLabel"): t("favAddLabel"))
 star.addEventListener("click", function(){ toggleFav(c.id, c.name);});
 row.appendChild(item); row.appendChild(star);
 list.appendChild(row);
-});
 }
 /* ================= 国・地域セレクタ（WCA APIの国一覧を大陸ごとにグループ化、検索で絞り込み） ================= */
 var REGION_KEY = "cutoff-chance-region";
@@ -1874,35 +1929,144 @@ if (first && $("regionList").style.display!== "none"){ e.preventDefault(); first
 }
 });
 
-function searchCompetitions(){
-var msg = $("compMsg");
-var q = $("compSearch").value.trim();
-var region = regionValue;
-var today = new Date();
-var end = new Date(today.getTime() + 183 * 24 * 60 * 60 * 1000);
+/* ================= 大会一覧フィード（開催日昇順・スクロールで追加読み込み） =================
+   WCA APIのデフォルトの並びは開催日の降順で、1ページだけ取ると「最も先の大会25件」を
+   掴んでしまう。そのため sort=start_date（昇順）を必ず指定し、ページを順にたどる。
+   期間はまず今日から約6か月。ページが尽きたら期間を約6か月ずつ先へ広げて続きを取る
+   （昇順なので期間を広げても既取得分は接頭辞のまま＝ページ位置がずれない）。
+   取得済みの総件数から次のページを決め、IDで重複を除くことで、期間を広げた直後の
+   ページに混ざる既表示分を安全に読み飛ばす。 */
+var COMP_CHUNK = 25;        /* 1回の追加読み込みで表示する件数 */
+var COMP_FETCH_SIZE = 100;  /* APIの1ページ件数 */
+var COMP_WINDOW_DAYS = 183; /* 最初の期間と、広げるときの刻み（約6か月） */
+var COMP_MAX_DAYS = 183 * 6;/* これ以上先（約3年先）には広げない */
+var compFeed = null;        /* 現在の検索フィードの状態 */
+var compFeedGen = 0;        /* 検索し直すたびに増やし、古い応答を捨てる */
+function compFeedUrl(f, page){
 var params = new URLSearchParams();
-params.set("start", isoDate(today));
-params.set("end", isoDate(end));
-params.set("per_page", "25");
-if (q) params.set("q", q);
-if (region) params.set("country_iso2", region);
-showMsg(msg, t("compSearching"), "info");
-fetch("https://www.worldcubeassociation.org/api/v0/competitions?" + params.toString()).then(function(r){
+params.set("start", f.startStr);
+params.set("end", isoDate(f.endDate));
+params.set("sort", "start_date");
+params.set("per_page", String(COMP_FETCH_SIZE));
+params.set("page", String(page));
+if (f.q) params.set("q", f.q);
+if (f.region) params.set("country_iso2", f.region);
+return "https://www.worldcubeassociation.org/api/v0/competitions?" + params.toString();
+}
+function updateCompFeedUi(){
+var feed = $("compFeed"), note = $("compFeedNote"), btn = $("compMoreBtn");
+var f = compFeed;
+if (!f || !f.started){ feed.style.display = "none"; return;}
+feed.style.display = "block";
+if (f.loading){ note.textContent = t("compLoadingMore"); btn.style.display = "none";}
+else if (f.loadError){ note.textContent = t("compMoreFail"); btn.style.display = ""; btn.textContent = t("compMoreBtn");}
+else if (f.exhausted && !f.buffer.length){ note.textContent = f.shown > 0? t("compEnd"): ""; btn.style.display = "none";}
+else { note.textContent = ""; btn.style.display = ""; btn.textContent = t("compMoreBtn");}
+}
+function compFeedMaybeContinue(){
+/* 末尾が画面内（近く）にあるままなら、スクロールを待たずに続けて読み込む */
+var f = compFeed;
+if (!f || f.loading || f.loadError || !f.started) return;
+if (f.exhausted && !f.buffer.length) return;
+var el = $("compFeedSentinel");
+if (!el) return;
+var r = el.getBoundingClientRect();
+if (r.top < (window.innerHeight || 800) + 700) loadMoreCompetitions();
+}
+function loadMoreCompetitions(){
+var f = compFeed;
+if (!f || f.loading) return;
+if (f.exhausted && !f.buffer.length) return;
+f.loading = true; f.loadError = false;
+updateCompFeedUi();
+var gen = f.gen;
+var fetches = 0;
+function drain(){
+/* 取得済みバッファから最大25件だけを表示する（取りすぎた分は次回に回す） */
+var take = f.buffer.splice(0, COMP_CHUNK);
+take.forEach(function(c){ appendCompItem(c); f.shown++;});
+return take.length;
+}
+function step(){
+if (!compFeed || compFeed.gen !== gen) return; /* 検索し直されたら古い続きは捨てる */
+if (f.buffer.length >= COMP_CHUNK || fetches >= 10 || f.exhausted){
+finish();
+return;
+}
+var page = Math.floor(f.fetched / COMP_FETCH_SIZE) + 1;
+fetches++;
+fetch(compFeedUrl(f, page)).then(function(r){
 if (!r.ok) throw new Error("http " + r.status);
 return r.json();
 }).then(function(data){
-var comps = Array.isArray(data)? data: [];
-comps.sort(function(a, b){ return String(a.start_date).localeCompare(String(b.start_date));});
-hideMsg(msg);
-renderCompList(comps);
-if (comps.length) showMsg(msg, t("compFound", { n: comps.length }), "ok");
-}).catch(function(){
-$("compList").innerHTML = "";
-showMsg(msg, t("compSearchFail"), "err");
+if (!compFeed || compFeed.gen !== gen) return;
+var items = Array.isArray(data)? data: [];
+items.sort(function(a, b){ return String(a.start_date).localeCompare(String(b.start_date));});
+f.fetched += items.length;
+items.forEach(function(c){
+if (c && c.id && !f.seen[c.id]){ f.seen[c.id] = true; f.buffer.push(c);}
 });
+if (items.length < COMP_FETCH_SIZE){
+/* この期間は最後まで読んだ。まだ先があるなら期間を広げて同じチャンクの続きを取る */
+if (f.endDate.getTime() >= f.maxDate.getTime()){ f.exhausted = true;}
+else {
+f.endDate = new Date(Math.min(f.maxDate.getTime(), f.endDate.getTime() + COMP_WINDOW_DAYS * 24 * 60 * 60 * 1000));
+}
+}
+step();
+}).catch(function(){
+if (!compFeed || compFeed.gen !== gen) return;
+f.loading = false; f.loadError = true;
+/* 取れた分だけでも先に表示する */
+drain();
+if (f.shown > 0) showMsg($("compMsg"), t("compShowing", { n: f.shown }), "ok");
+else showMsg($("compMsg"), t("compSearchFail"), "err");
+updateCompFeedUi();
+});
+}
+function finish(){
+f.loading = false;
+var took = drain();
+if (f.shown > 0) showMsg($("compMsg"), t("compShowing", { n: f.shown }), "ok");
+else if (f.exhausted) showMsg($("compMsg"), t("compNoneFound"), "info");
+updateCompFeedUi();
+if (took > 0) compFeedMaybeContinue();
+}
+step();
+}
+function searchCompetitions(){
+var msg = $("compMsg");
+var today = new Date();
+compFeedGen++;
+compFeed = {
+gen: compFeedGen,
+q: $("compSearch").value.trim(),
+region: regionValue,
+startStr: isoDate(today),
+endDate: new Date(today.getTime() + COMP_WINDOW_DAYS * 24 * 60 * 60 * 1000),
+maxDate: new Date(today.getTime() + COMP_MAX_DAYS * 24 * 60 * 60 * 1000),
+fetched: 0, seen: {}, shown: 0, buffer: [],
+loading: false, exhausted: false, loadError: false, started: true
+};
+$("compList").innerHTML = "";
+showMsg(msg, t("compSearching"), "info");
+updateCompFeedUi();
+loadMoreCompetitions();
 }
 $("compSearchBtn").addEventListener("click", searchCompetitions);
 $("compSearch").addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); searchCompetitions();}});
+$("compMoreBtn").addEventListener("click", function(){
+if (compFeed && compFeed.loadError){ compFeed.loadError = false;}
+loadMoreCompetitions();
+});
+if (typeof IntersectionObserver !== "undefined"){
+var compObserver = new IntersectionObserver(function(entries){
+for (var i = 0; i < entries.length; i++){
+if (entries[i].isIntersecting){ loadMoreCompetitions(); break;}
+}
+}, { rootMargin: "700px 0px" });
+compObserver.observe($("compFeedSentinel"));
+}
 function extractCompId(text){
 var tx = String(text || "").trim();
 if (!tx) return "";
@@ -1990,20 +2154,32 @@ Promise.all([wcifPromise, infoPromise])
 .then(function(res){
 currentRegistrationOpen = (res[1] && res[1].registration_open)? String(res[1].registration_open): null;
 hideMsg(msg);
-renderWcif(res[0], id);
+renderWcif(res[0], id, res[1]);
 })
 .catch(function(){
 showMsg(msg, t("compLoadFail", { id: id }), "err");
 });
 }
-function renderWcif(wcif, fallbackId){
+function renderWcif(wcif, fallbackId, info){
 var id = wcif.id || fallbackId;
 var name = wcif.name || id;
-var metaBits = [];
-if (wcif.startDate || wcif.endDate) metaBits.push((wcif.startDate || "") + (wcif.endDate && wcif.endDate!== wcif.startDate? " - " + wcif.endDate: ""));
-if (wcif.venue && wcif.venue.name) metaBits.push(wcif.venue.name);
-if (wcif.venue && wcif.venue.address) metaBits.push(wcif.venue.address);
-currentComp = { id: id, name: name, meta: metaBits.filter(Boolean).join(" · ")};
+var startDate = wcif.startDate || (info && info.start_date) || "";
+var endDate = wcif.endDate || (info && info.end_date) || "";
+/* 開催場所は WCIF public の schedule.venues を優先し、無ければ大会情報・WCIFの venue から補う */
+var venueName = "", city = "", country = "";
+var venues = (wcif.schedule && Array.isArray(wcif.schedule.venues))? wcif.schedule.venues: [];
+if (venues.length){
+var v0 = venues[0] || {};
+venueName = v0.name || "";
+city = v0.city || "";
+country = v0.countryIso2 || v0.country_iso2 || "";
+}
+if (!venueName) venueName = venueNameOf(wcif);
+if (!venueName && info) venueName = venueNameOf(info);
+if (!city) city = (wcif.venue && typeof wcif.venue === "object" && wcif.venue.city) || (info && info.city) || "";
+if (!country) country = (info && info.country_iso2) || "";
+currentComp = { id: id, name: name, startDate: startDate, endDate: endDate, venueName: venueName, city: city, countryIso2: country };
+currentComp.meta = compMetaText(currentComp);
 currentSeeding = buildSeeding(wcif);
 currentWcifEvents = (Array.isArray(wcif.events)? wcif.events: []).map(function(ev){
 return {
@@ -2141,7 +2317,7 @@ $("compDetailName").textContent = currentComp.name;
 var metaEl = $("compDetailMeta");
 metaEl.innerHTML = "";
 var metaSpan = document.createElement("span");
-metaSpan.textContent = currentComp.meta + "　";
+metaSpan.textContent = (currentComp.startDate !== undefined? compMetaText(currentComp): (currentComp.meta || "")) + "　";
 var star = document.createElement("button");
 star.type = "button"; star.className = "star" + (isFav(currentComp.id)? " on": "");
 star.setAttribute("data-comp-id", currentComp.id);
