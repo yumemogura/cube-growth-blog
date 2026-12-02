@@ -41,6 +41,18 @@ a{ color:var(--teal);}
 .wrap{ max-width:880px; margin:0 auto; padding:20px 16px 48px;}
 
 header.hero{ padding:14px 2px 6px;}
+.trial-badge{
+display:inline-flex; align-items:center; gap:7px;
+background:var(--accent); color:var(--accent-ink);
+font-size:13.5px; font-weight:800; letter-spacing:.04em;
+border-radius:999px; padding:6px 14px; margin-bottom:10px;
+}
+.trial-badge::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--accent-ink); flex:0 0 auto;}
+.trial-note{
+margin:0 0 12px; padding:10px 13px;
+background:rgba(255,176,32,.10); border:1px solid rgba(255,176,32,.45);
+border-radius:10px; color:#fde68a; font-size:13.5px; line-height:1.6;
+}
 .hero h1{ font-size:30px; line-height:1.25; margin:0 0 6px; letter-spacing:.01em; font-weight:800;}
 .hero h1 .accent{ color:var(--accent);}
 .hero p.lead{ margin:0; color:var(--muted); font-size:15px; max-width:640px;}
@@ -224,9 +236,9 @@ footer p{ margin:0 0 8px;}
 <div class="wrap">
 
 <header class="hero">
-<div style="display:inline-block;background:#ffb020;color:#1a1405;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:10px">試験中ページ</div>
+<div class="trial-badge">試験中ページ</div>
 <h1>Cutoff <span class="accent">Chance</span></h1>
-<p class="lead" style="color:#ffb020;font-weight:700">※このページは試験中です。内容は予告なく変わることがあります。</p>
+<p class="trial-note">このページは試験中です。内容は予告なく変わることがあります。</p>
 <p class="lead">自分の練習記録のばらつきから、WCA大会のカットオフ突破や目標平均の達成確率をモンテカルロ（ブートストラップ）で推定するツールです。大会前の目標設定にどうぞ。</p>
 <div class="how">
 <span><b>1</b> 記録を入れる</span>
