@@ -28,7 +28,7 @@ a{color:var(--teal)}
 .wrap{max-width:920px;margin:0 auto;padding:20px 16px 48px}
 
 header.hero{padding:24px 20px 20px;margin-top:4px;background:var(--bg2);border:1px solid var(--line-soft);border-top:3px solid var(--accent);border-radius:var(--radius)}
-.hero-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.hero-top{display:flex;gap:10px;align-items:flex-start;justify-content:flex-end}
 .trial-badge{display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:6px 14px}
 .trial-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent-ink);flex:0 0 auto}
 .lang-btn{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:6px 16px;cursor:pointer;font-weight:800;font-size:13.5px;min-height:2.4rem}
@@ -215,6 +215,7 @@ table.seed tr.me td{background:rgba(37,99,235,.10);font-weight:700}
 footer{margin-top:26px;color:var(--muted2);font-size:12.5px;line-height:1.8}
 footer h3{color:var(--muted);font-size:13px;margin:0 0 4px}
 footer p{margin:0 0 8px}
+footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 </style>
 </head>
 <body>
@@ -222,19 +223,17 @@ footer p{margin:0 0 8px}
 
 <header class="hero">
 <div class="hero-top">
-<div class="trial-badge" data-i18n="trialBadge">試験中ページ</div>
 <button type="button" class="lang-btn" id="langBtn" aria-label="Language / 言語">English</button>
 </div>
 <p class="eyebrow">PB CHANCE SIMULATOR</p>
 <h1><span class="accent">PB</span><span data-i18n="titleRest">更新確率シミュレーター</span></h1>
-<p class="trial-note" data-i18n="trialNote">このページは試験中です。内容は予告なく変わることがあります。</p>
 <p class="lead" data-i18n="lead">csTimerの練習記録と大会を選ぶだけで、全種目の期待タイム・カットオフ達成確率・PB更新確率・予想順位が一覧で分かります。</p>
 <div class="how">
 <span class="how-step"><span class="how-num">1</span><span data-i18n="how1">記録を入れる</span></span>
 <span class="how-arrow" aria-hidden="true">→</span>
 <span class="how-step"><span class="how-num">2</span><span data-i18n="how2">大会を選ぶ</span></span>
 <span class="how-arrow" aria-hidden="true">→</span>
-<span class="how-step"><span class="how-num done">✓</span><span data-i18n="how3">全種目の一覧と詳細が出ます</span></span>
+<span class="how-step"><span class="how-num done">✓</span><span data-i18n="how3">全種目の一覧が出ます</span></span>
 </div>
 </header>
 
@@ -328,7 +327,7 @@ footer p{margin:0 0 8px}
 <!-- ============ 3. 結果（一覧＋詳細） ============ -->
 <section class="card" id="sec-result">
 <h2><span class="step">3</span><span data-i18n="step3Title">結果</span></h2>
-<p class="desc" data-i18n="step3Desc">記録と大会がそろうと、全種目の一覧が出ます。種目を選ぶと、その種目の詳細が下に表示されます。</p>
+<p class="desc" data-i18n="step3Desc">記録と大会がそろうと、全種目の一覧が出ます。</p>
 
 <div class="corr-bar" id="corrBar">
 <p class="bar-title" data-i18n="corrBarTitle">本番強さ補正</p>
@@ -380,78 +379,10 @@ footer p{margin:0 0 8px}
 <div class="meta" id="compDetailMeta"></div>
 </div>
 <div class="ev-blocks" id="overviewBody"></div>
-<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。種目を選ぶと下に詳細が出ます。</p>
+<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。</p>
 </div>
 <p class="empty-note" id="overviewEmpty" data-i18n="overviewEmpty">まだ大会が選ばれていません。ステップ2で大会を選んでください。</p>
 
-<div class="detail" id="detailBlock" style="display:none">
-<h3 id="detailTitle"></h3>
-<div class="d-meta" id="detailMeta"></div>
-
-<div class="big-nums" id="detailBigNums">
-<div class="big-num" id="pbAvgBox">
-<div class="k" id="pbAvgLabel">PB平均 更新確率</div>
-<div class="v"><span id="pbAvgPct">–</span><small>%</small></div>
-<div class="sub" id="pbAvgSub"></div>
-</div>
-<div class="big-num" id="pbSingleBox">
-<div class="k" id="pbSingleLabel">PB単発 更新確率（5試技）</div>
-<div class="v"><span id="pbSinglePct">–</span><small>%</small></div>
-<div class="sub" id="pbSingleSub"></div>
-</div>
-<div class="big-num cut" id="cutoffBox">
-<div class="k" id="cutoffLabel">カットオフ達成確率</div>
-<div class="v"><span id="cutoffPct">–</span><small>%</small></div>
-<div class="sub" id="cutoffSub"></div>
-</div>
-<div class="big-num cut" id="rankBox">
-<div class="k" id="rankLabel">予想順位</div>
-<div class="v" id="rankValue" style="font-size:clamp(30px,8vw,44px)">–</div>
-<div class="sub" id="rankSub"></div>
-</div>
-</div>
-
-<div class="exp-grid" id="detailExpGrid">
-<div class="exp-cell"><div class="k" data-i18n="expSingle">期待 単発</div><div class="v" id="expSingleVal">–</div></div>
-<div class="exp-cell"><div class="k" data-i18n="expAvg">期待 平均</div><div class="v" id="expAvgVal">–</div></div>
-<div class="exp-cell"><div class="k" data-i18n="expCutoff">カットオフ</div><div class="v" id="expCutoffVal" style="font-size:17px">–</div></div>
-<div class="exp-cell"><div class="k" data-i18n="expPool">使う記録</div><div class="v" id="expPoolVal">–</div></div>
-</div>
-
-<div class="summary-sentence" id="summarySentence"></div>
-<div class="corr-note" id="corrResultNote"></div>
-
-<div class="seed-box" id="seedBox" style="display:none">
-<div class="line" id="seedMyLine"></div>
-<div class="line" id="seedBorderLine"></div>
-<div id="seedTableWrap"></div>
-</div>
-
-<div class="seed-box" id="hypoBox" style="display:none">
-<div class="line" style="font-weight:800" data-i18n="hypoTitle">タイム別の予想順位</div>
-<div class="line" id="hypoExpLine"></div>
-<div class="line" id="hypoPbLine"></div>
-<label class="field" for="hypoTimeInput" data-i18n="hypoInputLabel">タイムを入れて予想順位を見る（平均）</label>
-<input type="text" id="hypoTimeInput" inputmode="decimal" placeholder="18.50 / 1:05.67" autocomplete="off" />
-<div class="line" id="hypoCustomLine" style="margin-top:6px"></div>
-<p class="hint" id="hypoNote" style="margin-bottom:0"></p>
-</div>
-
-<details class="adv" id="sensDetails"><summary data-i18n="sensTitle">詳細：感度分析（速くなったらどうなるか）</summary>
-<h3 style="margin:8px 0 0;font-size:15px" data-i18n="sensHead">感度分析 — もし全体が速くなったら</h3>
-<p class="hint" id="sensTargetNote" style="margin-top:2px"></p>
-<table class="sens">
-<thead><tr><th data-i18n="sensColShift">記録プールの補正</th><th data-i18n="sensColProb">達成確率</th><th data-i18n="sensColDiff">変化</th></tr></thead>
-<tbody id="sensBody"></tbody>
-</table>
-</details>
-
-<div class="copy-row">
-<button type="button" class="btn" id="copyBtn" data-i18n="copyBtn">結果テキストをコピー</button>
-<span class="hint" id="copyNote" style="margin-top:0" data-i18n="copyNote">選択中の種目の要約をコピーします。</span>
-</div>
-<textarea id="copyFallback" readonly rows="5" aria-label="Result text"></textarea>
-</div>
 </section>
 
 <footer id="footerBlock">
@@ -459,6 +390,7 @@ footer p{margin:0 0 8px}
 <p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。</p>
 <p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
+<p class="credit" data-i18n="credit">開発者 ゆめもぐら</p>
 </footer>
 
 </div>
@@ -475,10 +407,9 @@ else lang = (navigator.language || "en").toLowerCase().indexOf("ja") === 0? "ja"
 }catch(e){ lang = (navigator.language || "en").toLowerCase().indexOf("ja") === 0? "ja": "en"; }
 var I18N = {
 ja: {
-trialBadge: "試験中ページ", titleRest: "更新確率シミュレーター",
-trialNote: "このページは試験中です。内容は予告なく変わることがあります。",
+titleRest: "更新確率シミュレーター",
 lead: "csTimerの練習記録と大会を選ぶだけで、全種目の期待タイム・カットオフ達成確率・PB更新確率・予想順位が一覧で分かります。",
-how1: "記録を入れる", how2: "大会を選ぶ", how3: "全種目の一覧と詳細が出ます",
+how1: "記録を入れる", how2: "大会を選ぶ", how3: "全種目の一覧が出ます",
 step1Title: "自分の記録を入れる", step1Desc: "csTimerファイル・貼り付け・サンプルのどれか1つでOKです。",
 tabFile: "csTimerファイル", tabPaste: "貼り付け", tabSample: "サンプル",
 fileHint: "csTimerで「エクスポート」した.txt ファイルを選んでください（ドラッグ＆ドロップも可）。",
@@ -494,7 +425,7 @@ compSearchBtn: "大会を検索", compSearchHint: "空欄で検索すると、�
 compIdLabel: "大会ID または 大会ページのURLから直接読み込む", compIdBtn: "読み込む",
 favTitle: "お気に入り大会", favHint: "☆を付けた大会をこの端末にだけ保存します。",
 favEmpty: "まだお気に入りはありません。検索結果や読み込んだ大会の ☆ を押すとここに追加されます。",
-step3Title: "結果", step3Desc: "記録と大会がそろうと、全種目の一覧が出ます。種目を選ぶと、その種目の詳細が下に表示されます。",
+step3Title: "結果", step3Desc: "記録と大会がそろうと、全種目の一覧が出ます。",
 corrBarTitle: "本番強さ補正", pbFetchBtn: "公式PBを取得",
 corrToggleOff: "本番強さ補正 OFF", corrToggleOn: "本番強さ補正 ON",
 periodLabel: "使う記録（今日から）", period7: "直近 7 日間", period14: "直近 14 日間", period30: "直近 30 日間", period90: "直近 90 日間", periodAll: "全期間",
@@ -505,7 +436,12 @@ colEvent: "種目", colExpSingle: "期待\n単発", colExpAvg: "期待\n平均",
 blkExpected: "期待", blkPb: "PB", blkPbProb: "PB更新確率", blkCutoff: "カットオフ", blkCutoffProb: "達成確率", blkRank: "予想順位",
 blkSingle: "単発", blkAvg: "平均", pbNone: "公式PBなし",
 rankNoData: "順位データなし", rankNoPb: "PBなし",
-overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。種目を選ぶと下に詳細が出ます。",
+rankNoDataPreReg: "申込開始前のためサイクシートなし",
+rankNoDataNoRegistrants: "まだ登録者がいないためサイクシートなし",
+rankNoDataEventNoEntrants: "その種目のサイクシートなし（その種目の登録者がいません）",
+rankNoDataEventNoPb: "その種目のサイクシートなし（登録者のPBデータなし）",
+rankRegOpens: "申込開始： {d}",
+overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。",
 overviewEmpty: "まだ大会が選ばれていません。ステップ2で大会を選んでください。",
 expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う記録",
 legendFast: "ラインより速い記録", legendSlow: "ラインより遅い記録", legendCut: "カットオフ", legendPb: "PB",
@@ -575,7 +511,7 @@ corrComputing: "本番力スコアを計算中…（公式結果と大会日をW
 corrNoFile: "本番力スコアの計算にはcsTimerファイルの読み込みが必要です（大会前14日間の練習記録と比べます）。先にステップ1でファイルを読み込んでください。",
 corrBadId: "WCA IDの形式が違うようです（例： 2025TAKA04）。IDを確認してください。",
 corrNoCells: "評価できる公式結果がありませんでした。大会前14日間の練習記録が不足している種目・ラウンドは対象外になります。補正はONにしませんでした。",
-corrDone: "本番力スコアを計算して補正をONにしました（評価 {n} 件／全体スコア {s}）。表と詳細の全数値が補正後の値です。",
+corrDone: "本番力スコアを計算して補正をONにしました（評価 {n} 件／全体スコア {s}）。一覧の全数値が補正後の値です。",
 corrFetchFail: "公式結果の取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。",
 corrScoreEvent: "PB or Fluke? スコア {s}（{ev}）", corrScoreOverall: "PB or Fluke? スコア {s}（全体）",
 corrScoreNone: "PB or Fluke? スコアなし",
@@ -607,7 +543,7 @@ pbFetching: "WCA公開APIから公式PBを取得しています…",
 pbNotFound: "そのWCA IDの選手が見つかりませんでした。IDを確認してください。",
 pbNoRecords: "そのWCA IDの公式記録（PB）が見つかりませんでした。ID違いか、まだ公式大会の記録がない可能性があります。",
 pbFetchFail: "公式PBの取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。",
-pbFetched: "公式PBを取得しました（{n}種目{name}）。一覧表と詳細にPB更新確率が表示されます。",
+pbFetched: "公式PBを取得しました（{n}種目{name}）。一覧にPB更新確率が表示されます。",
 pbCleared: "公式PBをクリアしました。",
 shareHead: "PB更新確率シミュレーター",
 shareExp: "期待 単発 {es} ／ 期待 平均 {ea}",
@@ -616,40 +552,45 @@ sharePbAvg: "PB{f} {t} 更新確率: {p}%",
 sharePbSingle: "PB単発 {t} 更新確率: {p}%（5試技中1回でも更新）",
 shareRank: "予想順位: {r}位 / {n}人",
 shareBasis: "{period}の練習記録 {n}件の実績から計算",
-shareCorr: "{s}で計算"
+shareCorr: "{s}で計算",
+credit: "開発者 ゆめもぐら"
 },
 en: {
-trialBadge: "BETA — UNDER TESTING", titleRest: " Chance Simulator",
-trialNote: "This page is under testing. Contents may change without notice.",
-lead: "Just load your csTimer practice records and pick a competition — expected times, cutoff chances, PB update chances and predicted ranks for every event in one table.",
-how1: "Load records", how2: "Pick a competition", how3: "See the table and details",
+titleRest: " Chance Simulator",
+lead: "Just load your csTimer practice records and pick a competition — expected times, cutoff chances, PB update chances and predicted ranks for every event, all in one list.",
+how1: "Load records", how2: "Pick a competition", how3: "See the all-events list",
 step1Title: "Load your records", step1Desc: "Use a csTimer file, paste, or the sample — any one is fine.",
 tabFile: "csTimer file", tabPaste: "Paste", tabSample: "Sample",
 fileHint: "Choose the .txt file exported from csTimer (drag & drop works too).",
 pasteLabel: "Paste times (comma / space / newline separated)", pasteLoad: "Load",
-pasteHint: "Formats: 12.34 / 1:05.67 / DNF. A +2 can be written as a trailing + (e.g. 14.34+). Pasted/sample records are not tied to an event, so the table does not use them.",
-sampleDesc: "No records handy? Try sample data (120 solves, mean ~14s, SD ~2.2s, ~4% DNF).",
+pasteHint: "Formats: 12.34 / 1:05.67 / DNF. A +2 can be written as a trailing + (e.g. 14.34+). Pasted and sample records aren't tied to an event, so they aren't used in the list.",
+sampleDesc: "No records handy? Try the sample data (120 solves, averaging ~14 seconds, SD ~2.2s, ~4% DNF).",
 sampleBtn: "Generate sample records",
 mappingTitle: "Session → event mapping",
-mappingDesc: "Events are auto-detected with the same table as “PB or Fluke?” (csTimer scramble type code → WCA event). A session1 with no scramble set counts as 3x3x3. When several sessions map to one event, all their records merged in time order form that event's pool. Use the selector on the right to remap a session or exclude it.",
+mappingDesc: "Events are auto-detected using the same mapping as “PB or Fluke?” (csTimer scramble type code → WCA event). A session1 with no scramble set counts as 3x3x3. When several sessions map to one event, all of their records are merged in chronological order to form that event's pool. Use the dropdown on the right to remap a session or exclude it.",
 step2Title: "Pick a competition", step2Desc: "Picking a competition shows the all-events list (expected times, cutoffs, predicted ranks) below.",
 compSearchLabel: "Search by name", regionLabel: "Region", regionJP: "Japan only", regionWorld: "Worldwide",
-compSearchBtn: "Search", compSearchHint: "Search with an empty box to list upcoming competitions by date (next ~6 months, up to 25).",
+compSearchBtn: "Search", compSearchHint: "Leave the box empty and search to list upcoming competitions in date order (next ~6 months, up to 25).",
 compIdLabel: "Load directly by competition ID or page URL", compIdBtn: "Load",
 favTitle: "Favorite competitions", favHint: "Competitions you star are saved on this device only.",
 favEmpty: "No favorites yet. Tap ☆ on a search result or a loaded competition to add it here.",
-step3Title: "Results", step3Desc: "Once records and a competition are ready, the all-events list appears. Select an event to see its details below.",
+step3Title: "Results", step3Desc: "Once your records and a competition are ready, the all-events list appears.",
 corrBarTitle: "Competition-day strength correction", pbFetchBtn: "Fetch official PBs",
 corrToggleOff: "Correction OFF", corrToggleOn: "Correction ON",
 periodLabel: "Records to use (from today)", period7: "Last 7 days", period14: "Last 14 days", period30: "Last 30 days", period90: "Last 90 days", periodAll: "All time",
-auxCorrTitle: "Auxiliary: manual slowdown % (optional)", auxCorrLabel: "On the day, my average gets ○% worse",
+auxCorrTitle: "Advanced: manual slowdown % (optional)", auxCorrLabel: "My average is ○% slower on competition day",
 auxCorrHint: "When correction is ON, this adds to the score-based shift (blank = no addition). Formula: each time t becomes t' = mean + (t − mean) × spread + shift. Shift = −score × SD × 0.25 + mean × slowdown% ÷ 100. Spread = 1 + max(0, −score) × 0.15. DNFs are not transformed.",
 flukeColEvent: "Event", flukeColScore: "Comp-day score", flukeColCells: "Evaluations",
 colEvent: "Event", colExpSingle: "Exp.\nsingle", colExpAvg: "Exp.\naverage", colCutoff: "Cutoff", colCutoffProb: "Cutoff\nchance", colPb: "PB\nchance", colRank: "Predicted\nrank",
-blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB chance", blkCutoff: "Cutoff", blkCutoffProb: "Chance", blkRank: "Predicted rank",
+blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB update chance", blkCutoff: "Cutoff", blkCutoffProb: "Cutoff chance", blkRank: "Predicted rank",
 blkSingle: "Single", blkAvg: "Average", pbNone: "No official PB",
-rankNoData: "No seeding data", rankNoPb: "No PB",
-overviewNote: "Expected single = average of the best of each block the size of the round's attempt count. Expected average = mean of actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Each event's distribution graph sits right under it — switch between single and average. Select an event for details below.",
+rankNoData: "No psych sheet data", rankNoPb: "No PB",
+rankNoDataPreReg: "No psych sheet yet — registration hasn't opened",
+rankNoDataNoRegistrants: "No psych sheet yet — no registrants yet",
+rankNoDataEventNoEntrants: "No psych sheet for this event (no one is registered for this event)",
+rankNoDataEventNoPb: "No psych sheet for this event (no PB data for its entrants)",
+rankRegOpens: "Registration opens: {d}",
+overviewNote: "Expected single: the average of the best time in each block of attempts (block size = the round's number of attempts). Expected average: the mean of your actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Each event's distribution chart appears right below it — switch between single and average.",
 overviewEmpty: "No competition selected yet. Pick one in step 2.",
 expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Records used",
 legendFast: "Faster than the line", legendSlow: "Slower than the line", legendCut: "Cutoff", legendPb: "PB",
@@ -687,19 +628,19 @@ hypoUnavailable: "No time available to place you (no expected average or PB aver
 hypoNote: "Ranked against the PB averages of the {n} registered competitors. The headcount includes you.",
 summaryHypoExp: " Predicted rank by expected average: #{r} of {n}.",
 summaryHypoPb: " Predicted rank by PB average: #{r} of {n}.",
-pbNotFetched: "Fetch official PBs with your WCA ID to see this",
+pbNotFetched: "Fetch your official PBs with your WCA ID to see this",
 pbNoAvg: "No PB average on record", pbNoSingle: "No PB single on record",
-pbAvgSub: "Chance of beating official PB {f} {t} ({hit} of {total} real {f} values were below)",
-pbSingleSub: "Chance of beating official PB single {t} at least once in 5 attempts ({hit} of {n} records were below; computed from that share)",
-cutoffSub: "Chance of hitting {t} or better within the first {n} attempts ({h} of {c} records qualify; computed from that share)",
+pbAvgSub: "Chance of beating your official PB {f} of {t} ({hit} of your {total} actual {f} values were below it)",
+pbSingleSub: "Chance of beating your official PB single of {t} at least once in 5 attempts ({hit} of {n} records were below it; computed from that proportion)",
+cutoffSub: "Chance of recording {t} or faster within the first {n} attempts ({h} of {c} records qualify; computed from that proportion)",
 detailRound: "Round 1", attemptsUnit: "attempts",
-histSingleCap: "Single distribution (all solves in pool)", histAvgCap: "{f} distribution (rolling)",
+histSingleCap: "Single distribution (all solves in the pool)", histAvgCap: "{f} distribution (rolling)",
 dnfNote: "DNFs: {d} of {n} records ({p}%)", dnfNone: "No DNFs in the records used",
-dnfNoteAvg: "DNF {f} values: {d} of {n} ({p}%)", dnfNoneAvg: "No DNF {f} values",
-seedTitle: "Seeding (official PB based)", seedMine: "Your predicted rank: ", seedPeople: "{n} competitors",
+dnfNoteAvg: "{f} values with a DNF: {d} of {n} ({p}%)", dnfNoneAvg: "No {f} values were DNFs",
+seedTitle: "Psych Sheet (based on official PBs)", seedMine: "Your predicted rank: ", seedPeople: "{n} competitors",
 seedMyPbAvg: "Your PB average: ", seedNoRecord: "No record",
 seedBorder: "Advancement border (top {n}): PB average of #{r} is {t}",
-seedTableBtn: "View seeding table ({n})", seedColRank: "Rank", seedColName: "Name", seedColAvg: "PB average", seedColSingle: "PB single",
+seedTableBtn: "View psych sheet ({n})", seedColRank: "Rank", seedColName: "Name", seedColAvg: "PB average", seedColSingle: "PB single",
 seedMe: " (you)", seedBorderMark: " (border)", seedNoId: "No WCA ID set, so your rank can't be shown.",
 seedNotFound: "Your WCA ID ({id}) was not found among this competition's accepted registrants.",
 sensCurrent: "As-is", sensShift: "If everything were {s}s faster",
@@ -712,45 +653,45 @@ summaryRank: " Predicted rank #{r} of {n}.",
 summaryInsufficient: "{ev} cannot be computed: not enough records in {period} (records from other events are never reused).",
 corrAppliedNote: "Competition-day correction applied.",
 corrStatusOn: "Correction ON: {detail}",
-corrStatusOff: "Correction is OFF. Enter your WCA ID and press the button to compute your comp-day score (PB or Fluke? method) and apply it to every value.",
+corrStatusOff: "Correction is OFF. Enter your WCA ID and press the correction button to compute your comp-day score (PB or Fluke? method) and apply it to every value.",
 corrStatusNeedId: "Enter a WCA ID to enable the correction button.",
 corrComputing: "Computing comp-day score… (fetching official results and competition dates from the WCA public API)",
 corrNoFile: "Computing the comp-day score needs a csTimer file (it compares against the 14 days of practice before each competition). Load a file in step 1 first.",
 corrBadId: "That WCA ID format looks wrong (e.g. 2025TAKA04). Please check the ID.",
 corrNoCells: "No official results could be evaluated. Rounds/events without 14 days of practice records before the competition are excluded. Correction was not turned on.",
-corrDone: "Comp-day score computed and correction is ON ({n} evaluations / overall score {s}). Every value in the table and details now uses corrected records.",
+corrDone: "Comp-day score computed and correction is ON ({n} evaluations / overall score {s}). All values in the list now use the corrected records.",
 corrFetchFail: "Failed to fetch official results. Check your connection or try again later.",
 corrScoreEvent: "PB or Fluke? score {s} ({ev})", corrScoreOverall: "PB or Fluke? score {s} (overall)",
 corrScoreNone: "No PB or Fluke? score",
 corrDetail: "{head} / shift {shift}s / spread ×{spread}",
-corrDetailFull: "{summary} — manual {manual}, applied to pool mean {mean} and SD {sd}s exactly as the formula states.",
+corrDetailFull: "{summary} — manual {manual}, applied exactly as the formula states to the pool mean {mean} and standard deviation {sd}s.",
 corrManualNone: "not set", overallLabel: "Overall", cellsUnit: "",
 flukeMeta: "WCA ID: {id} / computed: {when}. Applied per event while correction is ON.",
-periodFull: "All time", periodDays: "Last {d} days from today",
+periodFull: "All time", periodDays: "Last {d} days (including today)",
 copyDone: "Copied. You can paste it into X etc.",
 copyFallbackNote: "Auto-copy failed — long-press / select the text below to copy it.",
 copyNeedResult: "Pick a competition and an event first.",
 compSearching: "Searching competitions via the official WCA API…",
-compFound: "Found {n} competitions. Pick one to see the all-events table.",
-compNoneFound: "No competitions matched. Try different keywords or region.",
+compFound: "Found {n} competitions. Pick one to see the all-events list.",
+compNoneFound: "No competitions matched. Try different keywords or a different region.",
 compSearchFail: "Failed to fetch competitions. Check your connection or try again later. You can also load by ID / URL directly.",
 compBadId: "Enter a competition ID, or a URL like …/competitions/<ID>.",
 compLoading: "Loading competition “{id}”…",
 compLoadFail: "Failed to load competition details (ID: {id}). It may not exist or its schedule may not be published yet.",
 compNoRounds: "This competition has no published round information yet.",
-fileLoaded: "csTimer file loaded. Sessions: {n}. See “Session → event mapping” below for the merged pools per event.",
+fileLoaded: "csTimer file loaded. Sessions: {n}. See “Session → event mapping” below for each event's merged pool.",
 fileBad: "Could not read that file. Make sure it is a csTimer export (.txt). Plain times can also be loaded from the Paste tab.",
 fileFail: "Failed to read the file. Check the file and try again.",
 pasteNone: "No readable times found. Example: 12.34, 11.87, 1:05.67, DNF",
 pasteLoaded: "Loaded {n} records.", pasteSkipped: " ({n} unreadable entries were skipped)",
-sampleLoaded: "Generated 120 sample records (mean ~14s, ~4% DNF). They are not tied to an event, so the table does not use them.",
+sampleLoaded: "Generated 120 sample records (averaging ~14s, ~4% DNF). They aren't tied to an event, so they aren't used in the list.",
 pbNeedId: "Enter your WCA ID. Example: 2025TAKA04",
 pbBadId: "That WCA ID format looks wrong (e.g. 2025TAKA04). Please check the ID.",
 pbFetching: "Fetching official PBs from the WCA public API…",
 pbNotFound: "No competitor found for that WCA ID. Please check the ID.",
 pbNoRecords: "No official records (PBs) found for that WCA ID. The ID may be wrong, or there are no official results yet.",
 pbFetchFail: "Failed to fetch official PBs. Check your connection or try again later.",
-pbFetched: "Fetched official PBs ({n} events{name}). PB update chances now appear in the table and details.",
+pbFetched: "Fetched official PBs ({n} events{name}). PB update chances now appear in the list.",
 pbCleared: "Official PBs cleared.",
 shareHead: "PB Chance Simulator",
 shareExp: "Expected single {es} / Expected average {ea}",
@@ -759,7 +700,8 @@ sharePbAvg: "PB {f} {t} update chance: {p}%",
 sharePbSingle: "PB single {t} update chance: {p}% (at least once in 5 attempts)",
 shareRank: "Predicted rank: #{r} / {n}",
 shareBasis: "Computed from {n} practice records ({period})",
-shareCorr: "Computed with {s}"
+shareCorr: "Computed with {s}",
+credit: "Developed by yumemogura"
 }
 };
 function t(key, vars){
@@ -1739,6 +1681,19 @@ var currentWcifEvents = []; /* [{eventId, rounds:[{format, cutoff, advancementCo
 var currentSeeding = {}; /* {eventId: [{name, wcaId, avgCs, singleCs}]} */
 var currentAcceptedIds = {}; /* accepted な登録者の WCA ID（大文字）→ true。順位が出ない理由の切り分けに使う */
 var currentSeedingHasData = false; /* WCIFに accepted な登録者が1人でもいるか（いなければ「順位データなし」） */
+var currentRegistrationOpen = null; /* 大会情報APIの registration_open（ISO文字列）。申込開始前かどうかの判定に使う */
+function registrationNotYetOpen(){
+if (!currentRegistrationOpen) return false;
+var ts = Date.parse(currentRegistrationOpen);
+return isFinite(ts) && ts > Date.now();
+}
+function rankNoDataText(state){
+if (state === "nodata-prereg") return t("rankNoDataPreReg");
+if (state === "nodata-noreg") return t("rankNoDataNoRegistrants");
+if (state === "nodata-event") return t("rankNoDataEventNoEntrants");
+if (state === "nodata-event-nopb") return t("rankNoDataEventNoPb");
+return t("rankNoData");
+}
 var selectedEventId = null;
 var hypoCustomByEvent = {}; /* 種目ごとの任意タイム入力（このセッション内だけ保持） */
 var histModeByEvent = {}; /* 種目ごとのブロック内グラフ表示モード（"single" | "avg"、このセッション内だけ保持） */
@@ -1779,14 +1734,20 @@ return out;
 function loadCompetition(id){
 var msg = $("compMsg");
 showMsg(msg, t("compLoading", { id: id }), "info");
-fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(id) + "/wcif/public")
+var wcifPromise = fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(id) + "/wcif/public")
 .then(function(r){
 if (!r.ok) throw new Error("http " + r.status);
 return r.json();
-})
-.then(function(wcif){
+});
+/* 申込開始前かどうかを判定するため、大会情報（registration_open）も並行して取る。失敗してもWCIF側の表示は続ける */
+var infoPromise = fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(id))
+.then(function(r){ return r.ok? r.json(): null;})
+.catch(function(){ return null;});
+Promise.all([wcifPromise, infoPromise])
+.then(function(res){
+currentRegistrationOpen = (res[1] && res[1].registration_open)? String(res[1].registration_open): null;
 hideMsg(msg);
-renderWcif(wcif, id);
+renderWcif(res[0], id);
 })
 .catch(function(){
 showMsg(msg, t("compLoadFail", { id: id }), "err");
@@ -1889,7 +1850,8 @@ if (list[i].wcaId && String(list[i].wcaId).toUpperCase() === me){ out.rank = i +
 }
 /* 登録者リストにいない種目は、期待平均／PB平均を割り込ませた予想順位を出す。
    期待平均ベースは練習プールとシーディングだけで計算できるため、WCA IDが無くても出せる */
-if (!out.rank && list.length){
+var seedingHasAvgData = list.some(function(p){ return!!p.avgCs;});
+if (!out.rank && list.length && seedingHasAvgData){
 if (hasPool && out.expAvg.value!== null && out.expAvg.value!== undefined){
 out.hypoExp = hypoRankFor(list, Math.round(out.expAvg.value * 100));
 }
@@ -1898,9 +1860,13 @@ out.hypoPb = hypoRankFor(list, rec.avgCs);
 }
 out.hypoPrimary = out.hypoExp || out.hypoPb;
 }
-/* 予想順位が出ない理由の切り分け（「—」で済ませない）。順位が出せる場合は理由表記を付けない */
+/* 予想順位が出ない理由の切り分け（「順位データなし」で一括りにしない）。順位が出せる場合は理由表記を付けない。
+   申込開始前 → 登録者ゼロ → その種目の登録者なし → その種目のPBデータなし の順に具体的な理由を優先する */
 out.rankState = out.rank? "rank":
-(!currentSeedingHasData ||!list.length)? "nodata":
+registrationNotYetOpen()? "nodata-prereg":
+!currentSeedingHasData? "nodata-noreg":
+!list.length? "nodata-event":
+!seedingHasAvgData? "nodata-event-nopb":
 out.hypoPrimary? "hypo":
 (!me? "notime": (currentAcceptedIds[me]? "nopb": "notreg"));
 var adv = r1.advancementCondition;
@@ -1924,7 +1890,6 @@ if (!currentComp ||!currentWcifEvents.length){
 block.style.display = "none";
 $("overviewEmpty").style.display = "block";
 if (currentComp) $("overviewEmpty").textContent = t("compNoRounds");
-$("detailBlock").style.display = "none";
 return;
 }
 $("overviewEmpty").style.display = "none";
@@ -2075,7 +2040,7 @@ if (hp.ties) rankCells.push(vNote(t("hypoTieNote", { n: hp.ties, r: hp.rank })))
 if (s.borderRank) rankCells.push(vNote(hp.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank })));
 rankCells.push(vNote(t("hypoInclSelf")));
 } else if (s.rankState === "notime") rankCells = [vNote(t("insufficient"))];
-else if (s.rankState === "nodata") rankCells = [vNote(t("rankNoData"))];
+else if (s.rankState.indexOf("nodata") === 0) rankCells = [vNote(rankNoDataText(s.rankState))];
 else if (s.rankState === "nopb") rankCells = [vNote(t("rankNoPb"))];
 else rankCells = [vNote(t("rankNotReg"))];
 blk.appendChild(brow(t("blkRank"), rankCells));
@@ -2124,7 +2089,6 @@ body.appendChild(blk);
 if (histRefs) drawBlockHist(s, histRefs);
 });
 updateCorrStatus();
-renderDetail();
 }
 function selectEvent(eventId){
 selectedEventId = eventId;
@@ -2132,7 +2096,6 @@ document.querySelectorAll("#overviewBody .ev-block").forEach(function(b){
 b.classList.toggle("selected", b.getAttribute("data-event") === eventId);
 });
 updateCorrStatus();
-renderDetail();
 }
 
 /* ================= 種目詳細 ================= */
@@ -2268,298 +2231,6 @@ note2.textContent = as.dnfWindows > 0? t("dnfNoteAvg", { f: fmtAvg === "mo3"? "M
 refs.legend.appendChild(note2);
 }
 }
-function statsText(pool){
-var times = pool.filter(function(s){ return!s.dnf;}).map(function(s){ return s.time;});
-if (!times.length) return "–";
-var sum = 0; times.forEach(function(x){ sum += x;});
-return fmtTime(sum / times.length);
-}
-function renderDetail(){
-var block = $("detailBlock");
-var s = selectedEventId? lastSummaries[selectedEventId]: null;
-if (!s ||!currentComp){ block.style.display = "none"; return;}
-block.style.display = "block";
-lastResultEvent = s;
-var evName = eventName(s.eventId);
-var fmtAvg = pbAvgFormat(s.eventId);
-var fmtLabel = FORMAT_NAMES[s.round1.format] || s.round1.format || "";
-$("detailTitle").textContent = evName;
-$("detailMeta").textContent = currentComp.name + " · " + t("detailRound") + " (" + fmtLabel + ")";
-
-/* 大きな確率 */
-function setBox(boxId, pctId, subId, prob, sub){
-var box = $(boxId);
-if (prob === null || prob === undefined){ box.style.display = "none"; return;}
-box.style.display = "block";
-$(pctId).textContent = (prob * 100).toFixed(1);
-$(subId).textContent = sub || "";
-}
-var hasPbRes =!!(s.pb && s.pbRes);
-$("pbAvgLabel").textContent = t("pbAvgProbFmt", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
-setBox("pbAvgBox", "pbAvgPct", "pbAvgSub",
-hasPbRes? s.pbRes.avgProb: (s.hasPool && s.pb &&!s.pb.avgCs? null: null),
-hasPbRes && s.pbRes.avgProb!== null && s.pbRes.avgEv? t("pbAvgSub", { f: fmtAvg === "mo3"? "Mo3": "Ao5", t: fmtTime(s.pb.avgCs / 100), total: s.pbRes.avgEv.total, hit: s.pbRes.avgEv.hit }): "");
-if (!hasPbRes || s.pbRes.avgProb === null) $("pbAvgBox").style.display = s.pb? "none": "none";
-setBox("pbSingleBox", "pbSinglePct", "pbSingleSub",
-hasPbRes? s.pbRes.singleProb: null,
-hasPbRes && s.pbRes.singleProb!== null && s.pbRes.singleEv? t("pbSingleSub", { t: fmtTime(s.pb.singleCs / 100), n: s.pbRes.singleEv.n, hit: s.pbRes.singleEv.hit }): "");
-$("pbSingleLabel").textContent = t("pbSingleProb");
-$("cutoffLabel").textContent = t("cutoffProbLabel");
-setBox("cutoffBox", "cutoffPct", "cutoffSub",
-s.cutoffProb,
-(s.cutoff && s.cutoffEv)? t("cutoffSub", { t: fmtTime(s.cutoff.sec), n: s.cutoff.n, c: s.cutoffEv.n, h: s.cutoffEv.hit }): "");
-/* PB未取得・カットオフなしの案内は exp-grid と summary で伝えるため、該当ボックスは隠す */
-/* 予想順位ボックス */
-var rankBox = $("rankBox");
-$("rankLabel").textContent = t("rankLabel");
-rankBox.style.display = "block";
-if (s.rank){
-$("rankValue").style.fontSize = "clamp(30px,8vw,44px)";
-$("rankValue").textContent = t("rankOf", { r: s.rank, n: s.rankTotal });
-$("rankSub").textContent = (s.mySeed? t("seedMyPbAvg") + (s.mySeed.avgCs? fmtCs(s.mySeed.avgCs): t("seedNoRecord")): "") +
-(s.borderAvgCs? " · " + t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) }): "");
-} else if (s.rankState === "hypo"){
-var hp2 = s.hypoPrimary;
-$("rankValue").style.fontSize = "clamp(30px,8vw,44px)";
-$("rankValue").textContent = t("rankOf", { r: hp2.rank, n: hp2.total });
-var rsub = s.hypoExp? t("hypoExpLine", { t: fmtCs(hp2.timeCs), r: hp2.rank, n: hp2.total }): t("hypoPbLine", { t: fmtCs(hp2.timeCs), r: hp2.rank, n: hp2.total });
-if (hp2.ties) rsub += " · " + t("hypoTieNote", { n: hp2.ties, r: hp2.rank });
-if (s.borderRank) rsub += " · " + (hp2.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank }));
-$("rankSub").textContent = rsub;
-} else {
-/* 順位が付かない場合も理由を状態ごとに表示する（ボックス自体は隠さない） */
-$("rankValue").style.fontSize = "clamp(16px,4.6vw,21px)";
-$("rankValue").textContent =
-s.rankState === "notime"? t("insufficient"):
-s.rankState === "nodata"? t("rankNoData"):
-s.rankState === "nopb"? t("rankNoPb"): t("rankNotReg");
-$("rankSub").textContent =
-s.rankState === "notime"? t("hypoUseInput"):
-(s.rankState === "notreg" && currentWcaId()? t("seedNotFound", { id: currentWcaId() }): "");
-}
-/* 期待値グリッド */
-$("expSingleVal").textContent = s.hasPool && s.expSingle.value!== null? fmtTime(s.expSingle.value): "—";
-$("expAvgVal").textContent = s.hasPool && s.expAvg.value!== null? fmtTime(s.expAvg.value): "—";
-$("expCutoffVal").textContent = s.cutoff? fmtTime(s.cutoff.sec) + " (" + t("cutoffFirst", { n: s.cutoff.n }) + ")": t("cutoffNone");
-$("expPoolVal").textContent = s.poolCount + (lang === "ja"? "件": "");
-/* サマリー文 */
-var summary;
-if (!s.hasPool){
-summary = t("summaryInsufficient", { ev: evName, period: periodLabel() });
-} else {
-summary = t("summaryText", { period: periodLabel(), n: s.poolCount, avg: statsText(s.pool), ev: evName,
-es: s.expSingle.value!== null? fmtTime(s.expSingle.value): "—", ea: s.expAvg.value!== null? fmtTime(s.expAvg.value): "—" });
-if (s.cutoffProb!== null && s.cutoffProb!== undefined) summary += t("summaryCut", { t: fmtTime(s.cutoff.sec), p: (s.cutoffProb * 100).toFixed(1) });
-if (hasPbRes && s.pbRes.avgProb!== null) summary += t("summaryPbAvg", { p: (s.pbRes.avgProb * 100).toFixed(1) });
-if (hasPbRes && s.pbRes.singleProb!== null) summary += t("summaryPbSingle", { p: (s.pbRes.singleProb * 100).toFixed(1) });
-if (s.rank) summary += t("summaryRank", { r: s.rank, n: s.rankTotal });
-else if (s.rankState === "hypo" && s.hypoPrimary) summary += s.hypoExp? t("summaryHypoExp", { r: s.hypoPrimary.rank, n: s.hypoPrimary.total }): t("summaryHypoPb", { r: s.hypoPrimary.rank, n: s.hypoPrimary.total });
-if (s.corr.on) summary += " " + t("corrAppliedNote");
-}
-$("summarySentence").textContent = summary;
-var corrNote = $("corrResultNote");
-if (s.hasPool && s.corr.on && s.corr.stats){
-corrNote.textContent = corrDetailText(s.corr);
-corrNote.classList.add("show");
-} else { corrNote.textContent = ""; corrNote.classList.remove("show");}
-/* シーディング */
-renderSeedBox(s);
-/* タイム別の予想順位（登録者リストにいない種目） */
-renderHypoBox(s);
-/* 分布グラフは各種目ブロックの直下に移したため、詳細パネルには置かない */
-/* 感度分析：カットオフ優先、無ければPB平均 */
-var sensBody = $("sensBody");
-sensBody.innerHTML = "";
-var sensMode = null, sensTarget = null;
-if (s.hasPool && s.cutoff){ sensMode = "cutoff"; sensTarget = s.cutoff.sec;}
-else if (s.hasPool && s.pb && s.pb.avgCs){ sensMode = fmtAvg; sensTarget = s.pb.avgCs / 100;}
-if (sensMode){
-$("sensDetails").style.display = "";
-$("sensTargetNote").textContent = s.cutoff && sensMode === "cutoff"? t("sensTargetCutoff", { t: fmtTime(sensTarget) }): t("sensTargetPb", { t: fmtTime(sensTarget) });
-var base = simulate(s.effPool, sensTarget, sensMode, s.cutoff? s.cutoff.n: 2, 0);
-function sensRow(name, prob, isCur){
-var tr = document.createElement("tr");
-if (isCur) tr.className = "cur";
-var td1 = document.createElement("td"); td1.textContent = name;
-var td2 = document.createElement("td"); td2.className = "p"; td2.textContent = (prob * 100).toFixed(1) + "%";
-var td3 = document.createElement("td");
-if (isCur) td3.textContent = "—";
-else {
-var d = (prob - base.prob) * 100;
-td3.textContent = (d >= 0? "+": "") + d.toFixed(1) + " pt";
-td3.style.color = d >= 0? "var(--green)": "var(--red)";
-}
-tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
-sensBody.appendChild(tr);
-}
-sensRow(s.corr.on? t("sensCurrent") + " (" + corrSummaryText(s.corr) + ")": t("sensCurrent"), base.prob, true);
-[0.5, 1.0, 2.0].forEach(function(sh){
-sensRow(t("sensShift", { s: sh.toFixed(1) }), simulate(s.effPool, sensTarget, sensMode, s.cutoff? s.cutoff.n: 2, sh).prob, false);
-});
-} else {
-$("sensDetails").style.display = "none";
-}
-$("copyFallback").style.display = "none";
-$("copyNote").textContent = t("copyNote");
-}
-function renderSeedBox(s){
-var box = $("seedBox");
-var list = currentSeeding[s.eventId] || [];
-if (!currentComp ||!list.length){ box.style.display = "none"; return;}
-box.style.display = "block";
-var me = currentWcaId();
-var myLine = $("seedMyLine");
-var borderLine = $("seedBorderLine");
-borderLine.textContent = "";
-if (s.rankState === "hypo" && s.hypoPrimary){
-var hp3 = s.hypoPrimary;
-myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " +
-(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp3.timeCs), r: hp3.rank, n: hp3.total }): t("hypoPbLine", { t: fmtCs(hp3.timeCs), r: hp3.rank, n: hp3.total })) +
-(hp3.ties? " · " + t("hypoTieNote", { n: hp3.ties, r: hp3.rank }): "");
-} else if (!me){
-myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("hypoUnavailable");
-} else if (s.rank){
-myLine.innerHTML = "";
-myLine.appendChild(document.createTextNode(t("seedMine")));
-var b = document.createElement("b");
-b.textContent = t("rankOf", { r: s.rank, n: list.length });
-myLine.appendChild(b);
-myLine.appendChild(document.createTextNode(" · " + t("seedMyPbAvg") + (s.mySeed && s.mySeed.avgCs? fmtCs(s.mySeed.avgCs): t("seedNoRecord"))));
-} else if (s.rankState === "nopb"){
-myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("rankNoPb");
-} else {
-myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("seedNotFound", { id: me });
-}
-if (s.borderPerson){
-borderLine.textContent = t("seedBorder", { n: s.borderRank, r: s.borderRank, t: s.borderPerson.avgCs? fmtCs(s.borderPerson.avgCs): (s.borderPerson.singleCs? fmtCs(s.borderPerson.singleCs): t("seedNoRecord")) });
-}
-var wrap = $("seedTableWrap");
-wrap.innerHTML = "";
-var det = document.createElement("details");
-var sum = document.createElement("summary");
-sum.textContent = t("seedTableBtn", { n: list.length });
-det.appendChild(sum);
-var scroll = document.createElement("div");
-scroll.className = "table-scroll"; scroll.style.marginTop = "6px";
-var table = document.createElement("table");
-table.className = "seed";
-var thead = document.createElement("thead");
-var htr = document.createElement("tr");
-[t("seedColRank"), t("seedColName"), t("seedColAvg"), t("seedColSingle")].forEach(function(x){
-var th = document.createElement("th"); th.textContent = x; htr.appendChild(th);
-});
-thead.appendChild(htr); table.appendChild(thead);
-var tbody = document.createElement("tbody");
-list.forEach(function(p, i){
-var isMe =!!(me && p.wcaId && String(p.wcaId).toUpperCase() === me);
-var tr = document.createElement("tr");
-if (isMe) tr.className = "me";
-function td(x, cls){
-var c = document.createElement("td");
-if (cls) c.className = cls;
-c.textContent = x;
-return c;
-}
-tr.appendChild(td(String(i + 1) + (s.borderRank === i + 1? t("seedBorderMark"): ""), "num"));
-tr.appendChild(td(p.name + (isMe? t("seedMe"): "")));
-tr.appendChild(td(p.avgCs? fmtCs(p.avgCs): "—", "num"));
-tr.appendChild(td(p.singleCs? fmtCs(p.singleCs): "—", "num"));
-tbody.appendChild(tr);
-});
-table.appendChild(tbody);
-scroll.appendChild(table);
-det.appendChild(scroll);
-wrap.appendChild(det);
-}
-
-/* ================= タイム別の予想順位（詳細パネル） =================
-   登録者リストにいない種目だけに出す。期待平均ベースと任意タイムはWCA IDなしでも動く。
-   PB平均ベースの行は、公式PBを取得済み（＝PB平均がある）のときだけ出す */
-function hypoLineText(kind, h){
-return t(kind === "exp"? "hypoExpLine": "hypoPbLine", { t: fmtCs(h.timeCs), r: h.rank, n: h.total });
-}
-function hypoExtraText(h, s){
-var bits = [];
-if (h.ties) bits.push(t("hypoTieNote", { n: h.ties, r: h.rank }));
-if (s.borderRank) bits.push(h.rank <= s.borderRank? t("hypoAdvIn", { n: s.borderRank }): t("hypoAdvOut", { n: s.borderRank }));
-return bits.join(" · ");
-}
-function renderHypoBox(s){
-var box = $("hypoBox");
-var list = currentSeeding[s.eventId] || [];
-if (!currentComp || s.rank ||!list.length){ box.style.display = "none"; return;}
-box.style.display = "block";
-function fillLine(elId, kind, h){
-var el = $(elId);
-if (!h){ el.style.display = "none"; el.textContent = ""; return;}
-el.style.display = "";
-var extra = hypoExtraText(h, s);
-el.textContent = hypoLineText(kind, h) + (extra? " · " + extra: "");
-}
-fillLine("hypoExpLine", "exp", s.hypoExp);
-fillLine("hypoPbLine", "pb", s.hypoPb);
-var input = $("hypoTimeInput");
-var saved = hypoCustomByEvent[s.eventId] || "";
-if (input.value!== saved) input.value = saved;
-$("hypoNote").textContent = t("hypoNote", { n: list.length });
-updateHypoCustom(s);
-}
-function updateHypoCustom(s){
-var lineEl = $("hypoCustomLine");
-if (!lineEl) return;
-var list = currentSeeding[s.eventId] || [];
-var raw = ($("hypoTimeInput").value || "").trim();
-if (!raw ||!list.length){ lineEl.textContent = ""; return;}
-var sec = parseTimeText(raw);
-if (!isFinite(sec) || sec <= 0){ lineEl.textContent = t("hypoBadTime"); return;}
-var h = hypoRankFor(list, Math.round(sec * 100));
-var extra = hypoExtraText(h, s);
-lineEl.textContent = t("hypoCustomLine", { t: fmtTime(sec), r: h.rank, n: h.total }) + (extra? " · " + extra: "");
-}
-$("hypoTimeInput").addEventListener("input", function(){
-if (!selectedEventId) return;
-hypoCustomByEvent[selectedEventId] = $("hypoTimeInput").value;
-var s = lastSummaries[selectedEventId];
-if (s) updateHypoCustom(s);
-});
-
-/* ================= 結果コピー ================= */
-function buildShareText(){
-var s = lastResultEvent;
-if (!s ||!currentComp) return "";
-var lines = [];
-lines.push(t("shareHead") + (currentComp? " — " + currentComp.name: "") + " / " + eventName(s.eventId));
-if (s.hasPool){
-lines.push(t("shareExp", { es: s.expSingle.value!== null? fmtTime(s.expSingle.value): "—", ea: s.expAvg.value!== null? fmtTime(s.expAvg.value): "—" }));
-if (s.cutoff && s.cutoffProb!== null) lines.push(t("shareCut", { t: fmtTime(s.cutoff.sec), p: (s.cutoffProb * 100).toFixed(1) }));
-if (s.pbRes && s.pbRes.avgProb!== null && s.pbRes.avgProb!== undefined) lines.push(t("sharePbAvg", { f: pbAvgFormat(s.eventId) === "mo3"? "Mo3": "", t: fmtTime(s.pb.avgCs / 100), p: (s.pbRes.avgProb * 100).toFixed(1) }));
-if (s.pbRes && s.pbRes.singleProb!== null && s.pbRes.singleProb!== undefined) lines.push(t("sharePbSingle", { t: fmtTime(s.pb.singleCs / 100), p: (s.pbRes.singleProb * 100).toFixed(1) }));
-if (s.rank) lines.push(t("shareRank", { r: s.rank, n: s.rankTotal }));
-if (s.corr.on) lines.push(t("shareCorr", { s: corrSummaryText(s.corr) }));
-lines.push(t("shareBasis", { period: periodLabel(), n: s.poolCount }));
-}
-return lines.join("\n");
-}
-$("copyBtn").addEventListener("click", function(){
-if (!lastResultEvent){
-$("copyNote").textContent = t("copyNeedResult");
-return;
-}
-var text = buildShareText();
-function fallback(){
-var ta = $("copyFallback");
-ta.value = text;
-ta.style.display = "block";
-ta.select();
-$("copyNote").textContent = t("copyFallbackNote");
-}
-if (navigator.clipboard && navigator.clipboard.writeText){
-navigator.clipboard.writeText(text).then(function(){
-$("copyNote").textContent = t("copyDone");
-}).catch(fallback);
-} else fallback();
-});
-
 /* ================= 初期化 ================= */
 (function init(){
 loadFlukeData();
