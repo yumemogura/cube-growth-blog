@@ -498,6 +498,8 @@ flukeColEvent: "種目", flukeColScore: "本番力スコア", flukeColCells: "�
 colEvent: "種目", colExpSingle: "期待\n単発", colExpAvg: "期待\n平均", colCutoff: "カットオフ", colCutoffProb: "カットオフ\n達成確率", colPb: "PB更新\n確率", colRank: "予想\n順位",
 blkExpected: "期待", blkPb: "PB", blkPbProb: "PB更新確率", blkCutoff: "カットオフ", blkCutoffProb: "達成確率", blkRank: "予想順位",
 blkSingle: "単発", blkAvg: "平均", pbNone: "公式PBなし",
+movesUnit: "手", pbCalcNA: "対象外（ポイント制のため計算しません）",
+fmcNote: "FMCは手数で計算しています。練習記録に手数を入力している前提です（時間で記録している場合は数値が合いません）。",
 rankNoData: "順位データなし", rankNoPb: "PBなし",
 rankNoDataPreReg: "申込開始前のためサイクシートなし",
 rankNoDataNoRegistrants: "まだ登録者がいないためサイクシートなし",
@@ -659,6 +661,8 @@ flukeColEvent: "Event", flukeColScore: "Comp-day score", flukeColCells: "Evaluat
 colEvent: "Event", colExpSingle: "Exp.\nsingle", colExpAvg: "Exp.\naverage", colCutoff: "Cutoff", colCutoffProb: "Cutoff\nchance", colPb: "PB\nchance", colRank: "Predicted\nrank",
 blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB update chance", blkCutoff: "Cutoff", blkCutoffProb: "Cutoff chance", blkRank: "Predicted rank",
 blkSingle: "Single", blkAvg: "Average", pbNone: "No official PB",
+movesUnit: " moves", pbCalcNA: "Not calculated (points-based event)",
+fmcNote: "FMC is calculated in moves. This assumes your FMC practice records are entered as move counts — if they are recorded as times, the numbers will not match.",
 rankNoData: "No psych sheet data", rankNoPb: "No PB",
 rankNoDataPreReg: "No psych sheet yet — registration hasn't opened",
 rankNoDataNoRegistrants: "No psych sheet yet — no registrants yet",
@@ -1296,9 +1300,37 @@ return { mean: mean, sd: sd, best: Math.min.apply(null, times), n: times.length}
 
 /* ================= 公式PB ================= */
 var WCAID_KEY = "cutoff-chance-wca-id";
-var MO3_EVENTS = { "666": true, "777": true, "333bf": true, "444bf": true, "555bf": true };
+var MO3_EVENTS = { "666": true, "777": true, "333bf": true, "444bf": true, "555bf": true, "333fm": true };
+/* 本番力スコア（PB or Fluke? 方式）の評価だけは従来どおり対象外にする種目。
+   公式結果の単位が練習記録の時間とそのまま比べられないため */
 var PB_SKIP_EVENTS = { "333fm": true, "333mbf": true };
-var pbRecords = []; /* [{eventId, singleCs, avgCs}] */
+/* 333fm はプール値・公式PBとも「手数」でそろえて計算する種目。
+   csTimerのFMCセッションに手数を手入力している前提（セッション値は秒として記録されるが、その数値を手数として扱う） */
+var MOVES_EVENTS = { "333fm": true };
+/* 333mbf はポイント制で性質が違うため計算対象外。ただし公式PBは復号して表示する */
+var PB_DISPLAY_ONLY_EVENTS = { "333mbf": true };
+/* 手数の表示（v はプール単位＝手数の数値そのもの）。整数は整数のまま、小数は最大2桁まで */
+function fmtMovesNum(v){
+if (v === null || v === undefined ||!isFinite(v)) return "—";
+var r = Math.round(v * 100) / 100;
+if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+return r.toFixed(2).replace(/0$/, "");
+}
+function fmtMovesVal(v){ return fmtMovesNum(v) + (isFinite(v)? t("movesUnit"): ""); }
+function fmtMovesCs(cs){ return cs === null || cs === undefined? "—": fmtMovesVal(cs / 100); }
+/* 複数目隠しの公式記録（WCA符号化: (99−ポイント)×10^7 ＋ 秒×100 ＋ ミス数）を「成功/挑戦 タイム」に復号する */
+function decodeMbld(best){
+if (typeof best!== "number" ||!(best > 0)) return "—";
+var missed = best % 100;
+var sec = Math.floor(best / 100) % 100000;
+var points = 99 - Math.floor(best / 10000000);
+var solved = points + missed;
+var attempted = solved + missed;
+if (points < 0 || solved < 0) return "—";
+var mm = Math.floor(sec / 60), ss = sec % 60;
+return solved + "/" + attempted + " " + mm + ":" + (ss < 10? "0": "") + ss;
+}
+var pbRecords = []; /* [{eventId, singleCs, avgCs, mbldBest}]（mbldBest は複数目隠しの表示専用） */
 var pbByEvent = {};
 var pbPersonName = "";
 var pbFetchedForId = "";
@@ -1340,11 +1372,22 @@ return r.json();
 var pr = data && data.personal_records? data.personal_records: {};
 var recs = [];
 Object.keys(pr).forEach(function(evId){
-if (PB_SKIP_EVENTS[evId]) return;
 var e = pr[evId] || {};
-var singleCs = e.single && typeof e.single.best === "number" && e.single.best > 0? e.single.best: null;
-var avgCs = e.average && typeof e.average.best === "number" && e.average.best > 0? e.average.best: null;
-if (singleCs || avgCs) recs.push({ eventId: evId, singleCs: singleCs, avgCs: avgCs});
+var singleBest = e.single && typeof e.single.best === "number" && e.single.best > 0? e.single.best: null;
+var avgBest = e.average && typeof e.average.best === "number" && e.average.best > 0? e.average.best: null;
+var singleCs = null, avgCs = null, mbldBest = null;
+if (PB_DISPLAY_ONLY_EVENTS[evId]){
+/* 複数目隠し： best はポイント・タイム・ミス数の符号化値。計算には使わず表示専用に保持する */
+mbldBest = singleBest;
+} else if (MOVES_EVENTS[evId]){
+/* 最小手数： 単発の best は手数そのもの（例 29手）なので、平均（手数×100）やプール値（手数）に合わせて×100にそろえる */
+singleCs = singleBest!== null? singleBest * 100: null;
+avgCs = avgBest;
+} else {
+singleCs = singleBest;
+avgCs = avgBest;
+}
+if (singleCs || avgCs || mbldBest) recs.push({ eventId: evId, singleCs: singleCs, avgCs: avgCs, mbldBest: mbldBest });
 });
 if (!recs.length){
 pbRecords = []; pbByEvent = {}; pbFetchedForId = "";
@@ -2379,20 +2422,24 @@ out.expSingle = expectedSingle(effPool, attemptsForFormat(r1.format));
 out.expAvg = expectedAvg(effPool, avgSize);
 }
 if (r1.cutoff && typeof r1.cutoff.attemptResult === "number"){
-out.cutoff = { sec: r1.cutoff.attemptResult / 100, n: r1.cutoff.numberOfAttempts || 1 };
+/* 最小手数のカットオフは手数そのもの（プール単位＝手数と一致）。複数目隠しのカットオフ値は符号化値なので対象にしない */
+if (!PB_DISPLAY_ONLY_EVENTS[eventId]){
+out.cutoff = { sec: MOVES_EVENTS[eventId]? r1.cutoff.attemptResult: r1.cutoff.attemptResult / 100, n: r1.cutoff.numberOfAttempts || 1 };
 if (hasPool){
 var sim = simulate(effPool, out.cutoff.sec, "cutoff", out.cutoff.n, 0);
 out.cutoffProb = sim.prob;
 out.cutoffEv = sim;
 }
 }
+}
 if (r1.timeLimit && typeof r1.timeLimit.attemptResult === "number"){
-out.timeLimit = r1.timeLimit.attemptResult / 100;
+/* 最小手数の制限時間は実時間（cs）でプール（手数）とは単位が違うため、線の対象にしない */
+out.timeLimit = MOVES_EVENTS[eventId]? null: r1.timeLimit.attemptResult / 100;
 }
 var rec = pbRecordFor(eventId);
 if (rec){
-out.pb = { eventId: eventId, singleCs: rec.singleCs, avgCs: rec.avgCs};
-if (hasPool){
+out.pb = { eventId: eventId, singleCs: rec.singleCs, avgCs: rec.avgCs, mbldBest: rec.mbldBest || null };
+if (hasPool && !PB_DISPLAY_ONLY_EVENTS[eventId]){
 var pr = simulatePB(effPool, out.pb);
 /* 平均系はウィンドウ5個未満なら記録不足として確率を出さない */
 if (pr.avgEv && pr.avgEv.total < 5){ pr.avgProb = null;}
@@ -2566,10 +2613,11 @@ fmtEl.textContent = t("detailRound") + " (" + (FORMAT_NAMES[s.round1.format] || 
 head.appendChild(fmtEl);
 blk.appendChild(head);
 /* 期待 行 */
+var isMoves =!!MOVES_EVENTS[ev.eventId];
 if (s.hasPool){
 blk.appendChild(brow(t("blkExpected"), [
-vPair(t("blkSingle"), s.expSingle.value!== null? fmtTime(s.expSingle.value): "—", true),
-vPair(t("blkAvg"), s.expAvg.value!== null? fmtTime(s.expAvg.value): "—", true)
+vPair(t("blkSingle"), s.expSingle.value!== null? (isMoves? fmtMovesVal(s.expSingle.value): fmtTime(s.expSingle.value)): "—", true),
+vPair(t("blkAvg"), s.expAvg.value!== null? (isMoves? fmtMovesVal(s.expAvg.value): fmtTime(s.expAvg.value)): "—", true)
 ]));
 } else {
 blk.appendChild(brow(t("blkExpected"), [vNote(t("insufficient"))]));
@@ -2580,13 +2628,16 @@ if (!s.pb){
 blk.appendChild(brow(t("blkPb"), [vNote(pbMissing)]));
 } else {
 blk.appendChild(brow(t("blkPb"), [
-s.pb.singleCs? vPair(t("blkSingle"), fmtCs(s.pb.singleCs), false): vNote(t("pbNoSingle")),
-s.pb.avgCs? vPair(t("blkAvg"), fmtCs(s.pb.avgCs), false): vNote(t("pbNoAvg"))
+s.pb.mbldBest? vPair(t("blkSingle"), decodeMbld(s.pb.mbldBest), false):
+s.pb.singleCs? vPair(t("blkSingle"), isMoves? fmtMovesCs(s.pb.singleCs): fmtCs(s.pb.singleCs), false): vNote(t("pbNoSingle")),
+s.pb.avgCs? vPair(t("blkAvg"), isMoves? fmtMovesCs(s.pb.avgCs): fmtCs(s.pb.avgCs), false): vNote(t("pbNoAvg"))
 ]));
 }
 /* PB更新確率 行（単発・平均それぞれ） */
 if (!s.pb){
 blk.appendChild(brow(t("blkPbProb"), [vNote(pbMissing)]));
+} else if (PB_DISPLAY_ONLY_EVENTS[ev.eventId]){
+blk.appendChild(brow(t("blkPbProb"), [vNote(t("pbCalcNA"))]));
 } else if (!s.hasPool){
 blk.appendChild(brow(t("blkPbProb"), [vNote(t("insufficient"))]));
 } else {
@@ -2601,7 +2652,7 @@ blk.appendChild(brow(t("blkPbProb"), [pbProbCell(true), pbProbCell(false)]));
 }
 /* カットオフ 行（タイムは独立列にせず、この行の中に置く） */
 if (s.cutoff){
-var cutCells = [vText(fmtTime(s.cutoff.sec) + "（" + t("cutoffFirst", { n: s.cutoff.n }) + "）", true)];
+var cutCells = [vText((isMoves? fmtMovesVal(s.cutoff.sec): fmtTime(s.cutoff.sec)) + "（" + t("cutoffFirst", { n: s.cutoff.n }) + "）", true)];
 if (s.hasPool && s.cutoffProb!== null && s.cutoffProb!== undefined) cutCells.push(vPair(t("blkCutoffProb"), pctText(s.cutoffProb), true));
 else cutCells.push(vPair(t("blkCutoffProb"), "—", false));
 blk.appendChild(brow(t("blkCutoff"), cutCells));
@@ -2618,10 +2669,10 @@ rankAssumeEl.className = "ev-assume";
 rankAssumeEl.textContent = t("rankAssume");
 rankMainEl.appendChild(rankAssumeEl);
 rankCells = [rankMainEl];
-if (s.borderAvgCs) rankCells.push(vNote(t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) })));
+if (s.borderAvgCs) rankCells.push(vNote(t("borderSub", { r: s.borderRank, t: isMoves? fmtMovesCs(s.borderAvgCs): fmtCs(s.borderAvgCs) })));
 } else if (s.rankState === "hypo"){
 var hp = s.hypoPrimary;
-var hypoMainEl = vText(s.hypoExp? t("hypoExpLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }): t("hypoPbLine", { t: fmtCs(hp.timeCs), r: hp.rank, n: hp.total }), true);
+var hypoMainEl = vText(s.hypoExp? t("hypoExpLine", { t: isMoves? fmtMovesCs(hp.timeCs): fmtCs(hp.timeCs), r: hp.rank, n: hp.total }): t("hypoPbLine", { t: isMoves? fmtMovesCs(hp.timeCs): fmtCs(hp.timeCs), r: hp.rank, n: hp.total }), true);
 hypoMainEl.classList.add("ev-rank");
 var hypoAssumeEl = document.createElement("span");
 hypoAssumeEl.className = "ev-assume";
@@ -2636,6 +2687,14 @@ else if (s.rankState.indexOf("nodata") === 0) rankCells = [vNote(rankNoDataText(
 else if (s.rankState === "nopb") rankCells = [vNote(t("rankNoPb"))];
 else rankCells = [vNote(t("rankNotReg"))];
 blk.appendChild(brow(t("blkRank"), rankCells));
+/* 最小手数は「手数で計算している」前提をブロック内に明記する */
+if (isMoves){
+var fmcNoteEl = document.createElement("div");
+fmcNoteEl.className = "ev-note warn";
+fmcNoteEl.style.marginTop = "6px";
+fmcNoteEl.textContent = t("fmcNote");
+blk.appendChild(fmcNoteEl);
+}
 /* 分布グラフをブロック直下に置く（記録不足の種目はグラフの代わりにその旨を表示） */
 var histRefs = null;
 if (s.hasPool){
@@ -2691,7 +2750,7 @@ updateCorrStatus();
 }
 
 /* ================= 種目詳細 ================= */
-function drawHistogram(canvas, metrics, lines, rangeOverride){
+function drawHistogram(canvas, metrics, lines, rangeOverride, fmtAxisFn){
 var dpr = window.devicePixelRatio || 1;
 var cssW = canvas.clientWidth || 800;
 var cssH = canvas.clientHeight || 220;
@@ -2751,10 +2810,11 @@ var alignRight = tx > cssW - 110;
 ctx.textAlign = alignRight? "right": "left";
 ctx.fillText(l.label, tx + (alignRight? -5: 5), plotT + 2 + li * 15);
 });
+var fmtAxis = fmtAxisFn || fmtTime;
 ctx.fillStyle = axisColor; ctx.font = "11px sans-serif";
-ctx.textAlign = "left"; ctx.fillText(fmtTime(Math.max(0, min)), plotL, cssH - 12);
-ctx.textAlign = "right"; ctx.fillText(fmtTime(max), plotR, cssH - 12);
-ctx.textAlign = "center"; ctx.fillText(fmtTime((min + max) / 2), cssW / 2, cssH - 12);
+ctx.textAlign = "left"; ctx.fillText(fmtAxis(Math.max(0, min)), plotL, cssH - 12);
+ctx.textAlign = "right"; ctx.fillText(fmtAxis(max), plotR, cssH - 12);
+ctx.textAlign = "center"; ctx.fillText(fmtAxis((min + max) / 2), cssW / 2, cssH - 12);
 }
 /* ブロック直下のコンパクトな分布グラフ。単発／平均を切り替え、補正ON時は補正後プール（s.effPool）で描く */
 function drawBlockHist(s, refs){
@@ -2762,6 +2822,10 @@ var mode = histModeByEvent[s.eventId] || "single";
 refs.btnS.classList.toggle("on", mode === "single");
 refs.btnA.classList.toggle("on", mode === "avg");
 var fmtAvg = pbAvgFormat(s.eventId);
+/* 最小手数は軸・線ラベルとも手数で表示する（軸は数値のみ、線ラベルは単位つき） */
+var isMovesHist =!!MOVES_EVENTS[s.eventId];
+var fmtValHist = isMovesHist? fmtMovesVal: fmtTime;
+var fmtAxisHist = isMovesHist? fmtMovesNum: fmtTime;
 function legendSpan(color, label){
 var span = document.createElement("span");
 var sw = document.createElement("span");
@@ -2792,11 +2856,11 @@ if (mode === "single"){
 refs.cap.textContent = t("histSingleCap");
 var times = singleTimes;
 var candLines = [];
-if (s.cutoff) candLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
-if (s.pb && s.pb.singleCs) candLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
+if (s.cutoff) candLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtValHist(s.cutoff.sec), color: "#d97706" });
+if (s.pb && s.pb.singleCs) candLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtValHist(s.pb.singleCs / 100), color: "#0d9488" });
 if (s.timeLimit) candLines.push({ value: s.timeLimit, label: (lang === "ja"? "制限時間 ": "Time limit ") + fmtTime(s.timeLimit), color: "#dc2626" });
 var lines = filterLines(candLines);
-drawHistogram(refs.canvas, times, lines, commonRange);
+drawHistogram(refs.canvas, times, lines, commonRange, fmtAxisHist);
 refs.legend.appendChild(legendSpan("#059669", t("legendFast")));
 refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow")));
 if (hasLine(lines, "#d97706")) refs.legend.appendChild(legendSpan("#d97706", t("legendCut")));
@@ -2810,10 +2874,10 @@ refs.legend.appendChild(note);
 refs.cap.textContent = t("histAvgCap", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
 var as = avgStatsC;
 var candAvg = [];
-if (s.pb && s.pb.avgCs) candAvg.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
-if (s.cutoff) candAvg.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
+if (s.pb && s.pb.avgCs) candAvg.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtValHist(s.pb.avgCs / 100), color: "#0d9488" });
+if (s.cutoff) candAvg.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtValHist(s.cutoff.sec), color: "#d97706" });
 var avgLines = filterLines(candAvg);
-drawHistogram(refs.canvas, as.metrics, avgLines, commonRange);
+drawHistogram(refs.canvas, as.metrics, avgLines, commonRange, fmtAxisHist);
 refs.legend.appendChild(legendSpan("#059669", t("legendFast2")));
 refs.legend.appendChild(legendSpan("#5b7183", t("legendSlow2")));
 if (hasLine(avgLines, "#0d9488")) refs.legend.appendChild(legendSpan("#0d9488", t("legendPbAvg")));
