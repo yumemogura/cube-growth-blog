@@ -264,6 +264,13 @@ min-height:56px; line-height:1.35;
 .goal-choice[aria-selected="true"]{ background:rgba(255,176,32,.10); color:var(--text); border-color:var(--accent);}
 .goalpane{ display:none;}
 .goalpane.active{ display:block;}
+.map-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+.map-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--bg2); border:1px solid var(--line-soft); border-radius:10px; padding:9px 12px;}
+.map-info{ flex:1 1 200px; min-width:0;}
+.map-name{ font-weight:700; font-size:14px;}
+.map-meta{ font-size:12px; color:var(--muted2);}
+select.map-select{ flex:0 1 190px; width:auto; min-width:150px; font-size:13.5px; padding:7px 9px;}
+.batch-pool-info{ font-size:13px; line-height:1.5; min-width:150px;}
 details.adv{
 border:1px solid var(--line-soft); border-radius:12px; background:var(--bg2);
 padding:4px 14px 14px; margin-top:16px;
@@ -355,6 +362,13 @@ footer p{ margin:0 0 8px;}
 <div class="stat"><div class="k">DNF率</div><div class="v" id="stDnf">–</div></div>
 </div>
 </div>
+
+<div id="mappingBlock" style="display:none; margin-top:18px; border-top:1px solid var(--line-soft); padding-top:14px">
+<h3 style="margin:0 0 2px; font-size:15.5px">セッションと種目の対応づけ</h3>
+<p class="hint" style="margin-top:2px">「PB or Fluke?」と同じ対応表（csTimerのスクランブル種別コード → WCA種目）で自動判定しています。スクランブル未設定の session1 は 3x3x3 として扱います。同じ種目に複数のセッションが対応する場合は、その全セッションの記録を時刻順に合体したものを、その種目のプールとして使います（PB計算・大会の一括評価 共通）。判定が違うときは右の選択で付け替えたり「対象外」にしたりできます。</p>
+<div class="map-list" id="mappingList"></div>
+<p class="hint" id="mappingSummary" style="margin-top:10px"></p>
+</div>
 </section>
 
 <!-- ============ 2. 大会 ============ -->
@@ -426,7 +440,7 @@ footer p{ margin:0 0 8px;}
 <tbody id="roundsBody"></tbody>
 </table>
 </div>
-<p class="hint">使うセッションは、スクランブル種別が対応するセッションのうち、最後に使われたものへ自動で結びつけています。別のセッションで評価したいときは、その種目の「使うセッション」を変更してください（「評価しない」も選べます）。順位・割合の進出条件は確率にできないため表示のみです。</p>
+<p class="hint">使うセッションは、ステップ1の「セッションと種目の対応づけ」で決まります。同じ種目に複数セッションが対応する場合は、全セッションの記録を時刻順に合体したプールで評価します。付け替えや「対象外」への変更はそちらで行ってください。順位・割合の進出条件は確率にできないため表示のみです。</p>
 <div class="batch-controls">
 <button type="button" class="btn primary" id="batchRunBtn">全種目を一括評価</button>
 <span class="batch-note">連携済みの全種目について、カットオフと進出条件（タイム条件のみ）の確率をまとめて計算します（各種目2,000回）。使う記録はステップ1の「使う記録」設定に従います。</span>
@@ -453,6 +467,7 @@ footer p{ margin:0 0 8px;}
 </div>
 <div class="msg" id="pbMsg" role="status"></div>
 <div id="pbSelectedInfo" class="hint" style="display:none; margin-top:10px"></div>
+<div id="pbPoolInfo" class="hint" style="display:none; margin-top:6px"></div>
 <div class="pb-list" id="pbList"></div>
 <div id="pbFavRow" style="display:none; margin-top:12px">
 <p class="hint" style="margin-top:0">選択中のPBを目標として使う／お気に入りに保存できます。</p>
@@ -729,6 +744,9 @@ var SCRAMBLE_NAMES = {
 "333bf": "3BLD", "444bf": "4BLD", "555bf": "5BLD",
 "333mbf": "MBLD", "333mbld": "MBLD", "mbld": "MBLD",
 "333oh": "3x3x3 片手", "333fm": "3x3x3 最小手数",
+"333ni": "3BLD", "333bld": "3BLD", "444bld": "4BLD", "555bld": "5BLD",
+"222so": "2x2x2", "222wca": "2x2x2", "444wca": "4x4x4", "555wca": "5x5x5", "666wca": "6x6x6", "777wca": "7x7x7",
+"clkwca": "クロック", "mgmp": "メガミンクス", "pyrso": "ピラミンクス", "skbso": "スキューブ", "sqrs": "Square-1",
 "clock": "クロック", "minx": "メガミンクス", "pyram": "ピラミンクス", "skewb": "スキューブ",
 "sq1": "Square-1", "fto": "FTO"
 };
@@ -760,11 +778,11 @@ if (!Array.isArray(arr)) continue;
 var solves = [];
 var lastUsed = 0;
 for (var i = 0; i < arr.length; i++){
-var s = csTimerEntryToSolve(arr[i]);
-if (s) solves.push(s);
 /* エントリ形式: [ [ペナルティ, ミリ秒], スクランブル, コメント, 時刻(秒) ] */
 var ts = arr[i] && typeof arr[i][3] === "number"? arr[i][3]: 0;
 if (ts > lastUsed) lastUsed = ts;
+var s = csTimerEntryToSolve(arr[i]);
+if (s){ s.ts = ts; solves.push(s);}
 }
 if (solves.length) sessions[k] = { solves: solves, name: names[k] || k, scr: scrs[k] || "", lastUsed: lastUsed};
 }
@@ -795,13 +813,15 @@ opt.textContent = scrText? sessions[k].name + "（" + scrText + "・" + sessions
 sel.appendChild(opt);
 });
 $("sessionRow").style.display = "block";
-applySession(keys[0]);
-/* 大会を先に読み込んでいた場合は、全セッション保持を受けて種目へ自動で結びつけ直す */
-if (currentWcifEvents.length){
-computeAutoLinks();
-refreshBatchSessionSelects();
-}
-showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "、最初のセッション " + sessions[keys[0]].solves.length + " 件を表示しています。全セッションは保持され、大会の種目ごとの一括評価にも使われます。", "ok");
+renderMappingUI();
+/* PB種目を選択済みなら、その種目の合体プールへ自動で切り替える */
+var syncedToPb = false;
+if (typeof selectedPb!== "undefined" && selectedPb) syncedToPb = syncPoolToEvent(selectedPb.eventId);
+if (!syncedToPb) applySession(keys[0]);
+updatePbPoolInfo();
+/* 大会を先に読み込んでいた場合は、プール表示を結びつけ直す */
+refreshBatchPools();
+showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "。種目ごとの合体プールは下の「セッションと種目の対応づけ」で確認できます" + (syncedToPb && selectedPb? "（選択中のPB種目 " + eventName(selectedPb.eventId) + " のプールに切り替えました）": "（最初のセッション " + sessions[keys[0]].solves.length + " 件を表示しています）") + "。", "ok");
 }catch(e){
 showMsg(msg, "読み取れませんでした。csTimerのエクスポート（.txt）の中身かどうかを確認してください。タイムだけの貼り付けは「貼り付け」タブでも読み込めます。", "err");
 }
@@ -877,6 +897,8 @@ showMsg(msg, "読み取れるタイムがありませんでした。例： 12.34
 return;
 }
 csTimerData = null;
+renderMappingUI();
+updatePbPoolInfo();
 refreshBatchSessionSelects();
 $("sessionRow").style.display = "none";
 allSolves = res.solves;
@@ -886,6 +908,8 @@ showMsg(msg, res.solves.length + " 件を読み込みました。" + (res.skippe
 });
 $("sampleBtn").addEventListener("click", function(){
 csTimerData = null;
+renderMappingUI();
+updatePbPoolInfo();
 refreshBatchSessionSelects();
 $("sessionRow").style.display = "none";
 allSolves = genSample();
@@ -895,6 +919,7 @@ showMsg($("inputMsg"), "サンプル記録 120 件を生成しました（平均
 });
 $("recentSelect").addEventListener("change", function(){
 updateStats();
+updatePbPoolInfo();
 /* 一括評価は使う記録数に依存するため、設定を変えたら結果を消して再評価を促す */
 $("batchResult").innerHTML = "";
 });
@@ -974,63 +999,182 @@ var currentWcif = null; /* 読み込み済みWCIF全体 */
 var currentWcifEvents = []; /* [{eventId, rounds:[{format, cutoff, advancementCondition}]}] */
 var eventSessionLink = {}; /* {eventId: sessionKey | ""} "" は評価しない/未連携 */
 
-/* 種目ID → csTimerスクランブル種別の候補（先頭が正規）。
-333fm / 333mbf は専用セッションが無いことが多いので、対応セッションが無ければ無理に結びつけず未連携にする。 */
-var EVENT_SCR_CODES = {
-"333": ["333"], "222": ["222"], "444": ["444"], "555": ["555"], "666": ["666"], "777": ["777"],
-"333oh": ["333oh"], "333bf": ["333bf"], "444bf": ["444bf"], "555bf": ["555bf"],
-"clock": ["clock"], "minx": ["minx"], "pyram": ["pyram"], "skewb": ["skewb"],
-"sq1": ["sq1"], "fto": ["fto"],
-"333fm": ["333fm"], "333mbf": ["333mbf", "333mbld", "mbld"]
-};
+/* csTimerスクランブル種別コード → WCA種目ID の対応表。
+「PB or Fluke?」（WCA Performance Analyzer）の SCR_MAP と同一。
+これに無いコード（例： 333mbf系）はどの種目にも結びつけず、他の種目の記録を流用しない。
+fto は Analyzer 対象外の新種目のため、同一コード同士でのみ結びつける。 */
+var SCR_MAP = {"333":"333","333oh":"333oh","333ni":"333bf","333bld":"333bf","222so":"222","222":"222","222wca":"222","444wca":"444","444":"444","555wca":"555","555":"555","666wca":"666","666":"666","777wca":"777","777":"777","444bld":"444bf","555bld":"555bf","clkwca":"clock","clock":"clock","mgmp":"minx","pyrso":"pyram","skbso":"skewb","sqrs":"sq1","333fm":"333fm","fto":"fto"};
+var ALL_EVENT_IDS = ["333","222","444","555","666","777","333oh","333bf","444bf","555bf","333fm","333mbf","clock","minx","pyram","skewb","sq1","fto"];
+/* ユーザーによる対応づけの上書き {sessionKey: eventId | ""}（"" は対象外）。この端末にだけ保存する */
+var MAP_KEY = "cutoff-chance-session-map";
+var sessionEventOverride = {};
+try{
+var mv = JSON.parse(localStorage.getItem(MAP_KEY) || "{}");
+if (mv && typeof mv === "object" &&!Array.isArray(mv)) sessionEventOverride = mv;
+}catch(e){}
+function saveSessionOverrides(){
+try{ localStorage.setItem(MAP_KEY, JSON.stringify(sessionEventOverride));}catch(e){}
+}
 function sortedSessionKeys(){
 if (!csTimerData) return [];
 return Object.keys(csTimerData).sort(function(a, b){
 return parseInt(a.replace("session", ""), 10) - parseInt(b.replace("session", ""), 10);
 });
 }
-/* その種目に対応するセッションのうち、最終利用時刻が最も新しいものを返す。無ければ "" */
-function autoLinkForEvent(eventId){
-if (!csTimerData) return "";
-var codes = EVENT_SCR_CODES[eventId] || [eventId];
-var bestKey = "", bestTs = -1;
-sortedSessionKeys().forEach(function(k){
-var sess = csTimerData[k];
-if (!sess || codes.indexOf(String(sess.scr || "")) < 0) return;
-var ts = typeof sess.lastUsed === "number"? sess.lastUsed: 0;
-if (ts > bestTs){ bestTs = ts; bestKey = k;}
+/* セッションの自動判定（SCR_MAP）。scr が無い session1 は 333 とみなす（Analyzerと同じ）。判定できなければ null */
+function autoEventForSession(key){
+if (!csTimerData ||!csTimerData[key]) return null;
+var scr = String(csTimerData[key].scr || "").trim();
+if (!scr) return key === "session1"? "333": null;
+return Object.prototype.hasOwnProperty.call(SCR_MAP, scr)? SCR_MAP[scr]: null;
+}
+/* ユーザーの上書きを優先した実効の対応種目。対応なしは null */
+function effectiveEventForSession(key){
+if (Object.prototype.hasOwnProperty.call(sessionEventOverride, key)){
+return sessionEventOverride[key]? sessionEventOverride[key]: null;
+}
+return autoEventForSession(key);
+}
+/* その種目に対応する全セッションのキー（セッション番号順） */
+function getSessionsForEvent(eventId){
+if (!csTimerData) return [];
+return sortedSessionKeys().filter(function(k){ return effectiveEventForSession(k) === eventId;});
+}
+/* その種目のプール： 対応する全セッションの記録を時刻順に合体させたもの（古い→新しい） */
+function getMergedSolvesForEvent(eventId){
+var entries = [];
+getSessionsForEvent(eventId).forEach(function(k){
+csTimerData[k].solves.forEach(function(s){
+entries.push({ dnf: s.dnf, time: s.time, ts: typeof s.ts === "number"? s.ts: 0, ord: entries.length});
 });
-return bestKey;
+});
+entries.sort(function(a, b){ return (a.ts - b.ts) || (a.ord - b.ord);});
+return entries.map(function(e){ return { dnf: e.dnf, time: e.time, ts: e.ts};});
+}
+/* 合体プールへ「使う記録」（直近N件）設定を適用したもの */
+function getEventPool(eventId){
+if (!csTimerData) return [];
+return recentPoolOf(getMergedSolvesForEvent(eventId));
 }
 function computeAutoLinks(){
+/* 旧・単一セッション自動連携の置き換え。対応づけは SCR_MAP＋上書きで都度解決するため、ここでは大会表のプール表示だけ更新する */
 eventSessionLink = {};
-currentWcifEvents.forEach(function(ev){ eventSessionLink[ev.eventId] = autoLinkForEvent(ev.eventId);});
+refreshBatchPools();
 }
-function buildSessionSelectOptions(sel, eventId){
-sel.innerHTML = "";
-var none = document.createElement("option");
-none.value = "";
-none.textContent = csTimerData? "評価しない": "未連携（記録が未読込）";
-sel.appendChild(none);
+/* 大会表の「使うセッション」欄： その種目のプール（合体元セッション名と件数）を表示する */
+function refreshBatchPools(){
+document.querySelectorAll(".batch-pool-info").forEach(function(el){
+var evId = el.getAttribute("data-event");
+if (!csTimerData){ el.textContent = "csTimerファイルを読むと自動で結びつきます"; return;}
+var ks = getSessionsForEvent(evId);
+if (!ks.length){ el.textContent = "対応するセッションがありません"; return;}
+el.textContent = ks.map(function(k){ return csTimerData[k].name;}).join(" ＋ ") + "（合体 " + getMergedSolvesForEvent(evId).length + "件）";
+});
+}
+function refreshBatchSessionSelects(){ refreshBatchPools();}
+
+/* ---- 対応づけ確認UI（ステップ1） ---- */
+function renderMappingUI(){
+var block = $("mappingBlock");
+if (!block) return;
+if (!csTimerData){ block.style.display = "none"; return;}
+block.style.display = "block";
+var list = $("mappingList");
+list.innerHTML = "";
 sortedSessionKeys().forEach(function(k){
 var sess = csTimerData[k];
-var opt = document.createElement("option");
-opt.value = k;
-var scrText = scrambleLabel(sess.scr);
-opt.textContent = scrText? sess.name + "（" + scrText + "・" + sess.solves.length + "件）": sess.name + "（" + sess.solves.length + "件）";
-sel.appendChild(opt);
+var row = document.createElement("div");
+row.className = "map-row";
+var info = document.createElement("div");
+info.className = "map-info";
+var nm = document.createElement("div");
+nm.className = "map-name";
+nm.textContent = sess.name;
+var meta = document.createElement("div");
+meta.className = "map-meta";
+var scrTxt = sess.scr? scrambleLabel(sess.scr) + "（" + sess.scr + "）": (k === "session1"? "スクランブル未設定 → 3x3x3として判定": "スクランブル未設定");
+meta.textContent = scrTxt + " ・ " + sess.solves.length + "件";
+var auto = autoEventForSession(k);
+var autoNote = document.createElement("div");
+autoNote.className = "map-meta";
+autoNote.textContent = "自動判定： " + (auto? eventName(auto): "対応なし");
+info.appendChild(nm); info.appendChild(meta); info.appendChild(autoNote);
+var sel = document.createElement("select");
+sel.className = "map-select";
+sel.setAttribute("data-key", k);
+sel.setAttribute("aria-label", sess.name + " の対応種目");
+var optNone = document.createElement("option");
+optNone.value = ""; optNone.textContent = "対象外";
+sel.appendChild(optNone);
+ALL_EVENT_IDS.forEach(function(evId){
+var o = document.createElement("option");
+o.value = evId; o.textContent = eventName(evId);
+sel.appendChild(o);
 });
-sel.value = eventSessionLink[eventId] || "";
+sel.value = effectiveEventForSession(k) || "";
+(function(key){
+sel.addEventListener("change", function(){ onMappingChange(key, sel.value);});
+})(k);
+row.appendChild(info); row.appendChild(sel);
+list.appendChild(row);
+});
+updateMappingSummary();
 }
-function refreshBatchSessionSelects(){
-document.querySelectorAll("select.batch-session-select").forEach(function(sel){
-buildSessionSelectOptions(sel, sel.getAttribute("data-event"));
+function updateMappingSummary(){
+var el = $("mappingSummary");
+if (!el) return;
+if (!csTimerData){ el.textContent = ""; return;}
+var bits = [];
+ALL_EVENT_IDS.forEach(function(evId){
+var ks = getSessionsForEvent(evId);
+if (ks.length) bits.push(eventName(evId) + "： " + ks.map(function(k){ return csTimerData[k].name;}).join("＋") + "（合体 " + getMergedSolvesForEvent(evId).length + "件）");
 });
+el.textContent = bits.length? "現在のプール： " + bits.join(" ／ "): "対応するセッションがありません。";
 }
-function syncEventSessionSelects(eventId){
-document.querySelectorAll("select.batch-session-select").forEach(function(sel){
-if (sel.getAttribute("data-event") === eventId) sel.value = eventSessionLink[eventId] || "";
-});
+function onMappingChange(key, value){
+var auto = autoEventForSession(key);
+if (value === (auto || "")){
+delete sessionEventOverride[key];
+} else {
+sessionEventOverride[key] = value;
+}
+saveSessionOverrides();
+updateMappingSummary();
+refreshBatchPools();
+$("batchResult").innerHTML = "";
+if (typeof selectedPb!== "undefined" && selectedPb){
+updatePbPoolInfo();
+syncPoolToEvent(selectedPb.eventId);
+}
+}
+/* ステップ1の表示プールを、その種目の合体プールへ切り替える（PB種目切り替え時に使う） */
+function syncPoolToEvent(eventId){
+var merged = getMergedSolvesForEvent(eventId);
+if (!merged.length) return false;
+allSolves = merged;
+var names = getSessionsForEvent(eventId).map(function(k){ return csTimerData[k].name;});
+solveSourceLabel = "csTimer合体プール「" + names.join("＋") + "」（" + eventName(eventId) + "）";
+updateStats();
+return true;
+}
+/* PBパネル内： 選択中種目で使うプールの中身（セッション名一覧）を表示する */
+function updatePbPoolInfo(){
+var el = $("pbPoolInfo");
+if (!el) return;
+if (typeof selectedPb === "undefined" ||!selectedPb){ el.style.display = "none"; el.textContent = ""; return;}
+el.style.display = "block";
+if (!csTimerData){
+el.textContent = "使う記録プール： csTimerファイルが未読込のため、現在ステップ1に入っている記録をそのまま使います。ファイルを読むと種目ごとに自動で切り替わります。";
+return;
+}
+var ks = getSessionsForEvent(selectedPb.eventId);
+if (!ks.length){
+el.textContent = "使う記録プール： 対応するセッションがありません。この種目は計算できません（他の種目の記録は使いません）。対応づけはステップ1の「セッションと種目の対応づけ」で変更できます。";
+return;
+}
+var merged = getMergedSolvesForEvent(selectedPb.eventId);
+var pool = recentPoolOf(merged);
+el.textContent = "使う記録プール： " + ks.map(function(k){ return csTimerData[k].name + "（" + csTimerData[k].solves.length + "件）";}).join(" ＋ ") + " ＝ 合体 " + merged.length + " 件中、直近 " + pool.length + " 件を使います。";
 }
 /* セッションの全記録へ、ステップ1の「使う記録」（直近N件）設定を適用する */
 function recentPoolOf(solves){
@@ -1232,32 +1376,12 @@ advTd.textContent = "—";
 }
 tr.appendChild(advTd);
 
-/* 使うセッション（種目単位。同じ種目の全ラウンド行で連動する） */
+/* 使うセッション（種目単位： 対応づけで決まる合体プールを表示する） */
 var sessTd = document.createElement("td");
-var sessSel = document.createElement("select");
-sessSel.className = "batch-session-select";
-sessSel.setAttribute("data-event", ev.id);
-sessSel.setAttribute("aria-label", eventName(ev.id) + " で使うセッション");
-buildSessionSelectOptions(sessSel, ev.id);
-(function(evId){
-sessSel.addEventListener("change", function(){
-eventSessionLink[evId] = sessSel.value;
-syncEventSessionSelects(evId);
-$("batchResult").innerHTML = "";
-});
-})(ev.id);
-sessTd.appendChild(sessSel);
-if (!csTimerData){
-var noData = document.createElement("div");
-noData.className = "hint"; noData.style.marginTop = "2px";
-noData.textContent = "csTimerファイルを読むと自動で結びつきます";
-sessTd.appendChild(noData);
-} else if (!eventSessionLink[ev.id]){
-var unlinked = document.createElement("div");
-unlinked.className = "hint"; unlinked.style.marginTop = "2px";
-unlinked.textContent = "対応セッションなし（未連携）";
-sessTd.appendChild(unlinked);
-}
+var poolDiv = document.createElement("div");
+poolDiv.className = "batch-pool-info";
+poolDiv.setAttribute("data-event", ev.id);
+sessTd.appendChild(poolDiv);
 tr.appendChild(sessTd);
 body.appendChild(tr);
 });
@@ -1270,6 +1394,7 @@ td2.textContent = "この大会にはまだラウンド情報（カットオフ�
 tr2.appendChild(td2);
 body.appendChild(tr2);
 }
+refreshBatchPools();
 $("compDetail").scrollIntoView({ behavior: "smooth", block: "start"});
 }
 
@@ -1336,10 +1461,9 @@ var hasPb = pbRecords.length > 0;
 /* 種目ごとの準備（プール・補正・PB確率を種目につき1回だけ計算） */
 var prep = {};
 currentWcifEvents.forEach(function(ev){
-var key = eventSessionLink[ev.eventId] || "";
-var sess = key && csTimerData[key]? csTimerData[key]: null;
-var pool = sess? recentPoolOf(sess.solves): [];
-var enough =!!sess && pool.length >= 5 && pool.some(function(s){ return!s.dnf;});
+var sessKeys = getSessionsForEvent(ev.eventId);
+var pool = getEventPool(ev.eventId);
+var enough = sessKeys.length > 0 && pool.length >= 5 && pool.some(function(s){ return!s.dnf;});
 var effPool = null, pbRes = null;
 if (enough){
 var corr = getCorrection(pool);
@@ -1350,7 +1474,7 @@ pbRecords.forEach(function(r){ if (r.eventId === ev.eventId) rec = r;});
 if (rec) pbRes = simulatePB(effPool, { singleCs: rec.singleCs, avgCs: rec.avgCs, avgFormat: pbAvgFormat(ev.eventId)}, BATCH_TRIALS);
 }
 }
-prep[ev.eventId] = { sess: sess, pool: pool, enough: enough, effPool: effPool, pbRes: pbRes};
+prep[ev.eventId] = { sessNames: sessKeys.map(function(k){ return csTimerData[k].name;}), hasSess: sessKeys.length > 0, pool: pool, enough: enough, effPool: effPool, pbRes: pbRes};
 });
 var rows = [];
 currentWcifEvents.forEach(function(ev){
@@ -1398,11 +1522,11 @@ return c;
 }
 tr.appendChild(td(eventName(row.eventId)));
 tr.appendChild(td(row.roundLabel, "num"));
-tr.appendChild(td(pr.sess? pr.sess.name: "—"));
-tr.appendChild(td(pr.sess? String(pr.pool.length): "—", "num"));
+tr.appendChild(td(pr.hasSess? pr.sessNames.join(" ＋ "): "—"));
+tr.appendChild(td(pr.hasSess? String(pr.pool.length): "—", "num"));
 tr.appendChild(td(row.target.label, "num"));
-if (!pr.sess){
-tr.appendChild(td("未連携", "status"));
+if (!pr.hasSess){
+tr.appendChild(td("対応なし", "status"));
 } else if (!pr.enough){
 tr.appendChild(td("記録不足", "status"));
 } else {
@@ -1487,6 +1611,9 @@ $("pbUseAvgBtn").disabled =!rec.avgCs;
 $("pbFavSingleBtn").disabled =!rec.singleCs;
 $("pbFavAvgBtn").disabled =!rec.avgCs;
 $("eventLabelInput").value = eventName(rec.eventId);
+/* 種目を切り替えたら、使うセッション（合体プール）もその種目のものへ自動で切り替える */
+updatePbPoolInfo();
+if (csTimerData) syncPoolToEvent(rec.eventId);
 }
 function fetchPb(){
 var msg = $("pbMsg");
@@ -1545,6 +1672,7 @@ $("wcaIdInput").addEventListener("keydown", function(e){ if (e.key === "Enter"){
 $("pbClearBtn").addEventListener("click", function(){
 pbRecords = []; selectedPb = null; pbPersonName = "";
 renderPbList();
+updatePbPoolInfo();
 $("pbFavRow").style.display = "none";
 $("pbSelectedInfo").style.display = "none";
 $("pbResultBlock").classList.remove("show");
@@ -1884,8 +2012,13 @@ if (pbRes.singleProb!== null){
 if (parts.length) parts.push("PB単発 " + fmtTime(selectedPb.singleCs / 100) + " の更新は " + (pbRes.singleProb * 100).toFixed(1) + "%");
 else parts.push("公式PB単発 " + fmtTime(selectedPb.singleCs / 100) + " を更新できる確率は " + (pbRes.singleProb * 100).toFixed(1) + "%");
 }
+var pbPoolLabel = "";
+if (csTimerData){
+var pks = getSessionsForEvent(selectedPb.eventId);
+if (pks.length) pbPoolLabel = "プール： " + pks.map(function(k){ return csTimerData[k].name;}).join("＋") + "／";
+}
 $("summarySentence").textContent =
-"直近" + pool.length + "件の記録（平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
+"直近" + pool.length + "件の記録（" + pbPoolLabel + "平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
 evName + "の" + parts.join("、") + "でした。" +
 (corr.on? " " + corrSummaryText(corr) + "で計算しています。": "");
 var corrNote = $("corrResultNote");
@@ -1924,6 +2057,43 @@ $("resultBlock").scrollIntoView({ behavior: "smooth", block: "start"});
 
 $("runBtn").addEventListener("click", function(){
 var msg = $("simMsg");
+if (currentGoalMode() === "pb"){
+if (!selectedPb){
+showMsg(msg, "先にWCA IDで公式PBを取得し、種目を選んでください（ステップ2の「自分のPB更新」）。", "err");
+$("pbPanel").scrollIntoView({ behavior: "smooth", block: "start"});
+return;
+}
+/* PBモードでは、選択中種目に対応する合体プールを必ず使う（他の種目の記録は流用しない） */
+var pbPool;
+if (csTimerData){
+var mergedPb = getMergedSolvesForEvent(selectedPb.eventId);
+if (!mergedPb.length){
+showMsg(msg, "対応するセッションがありません。" + eventName(selectedPb.eventId) + " に対応するcsTimerセッションがないため計算できません（他の種目の記録は使いません）。ステップ1の「セッションと種目の対応づけ」で確認・変更できます。", "err");
+$("mappingBlock").scrollIntoView({ behavior: "smooth", block: "center"});
+return;
+}
+pbPool = recentPoolOf(mergedPb);
+} else {
+pbPool = selectedSolves();
+if (!pbPool.length ||!allSolves.length){
+showMsg(msg, "先にステップ1で記録を入れてください（ファイル・貼り付け・サンプルのいずれか）。", "err");
+$("sec-input").scrollIntoView({ behavior: "smooth", block: "start"});
+return;
+}
+}
+if (!pbPool.some(function(s){ return!s.dnf;})){
+showMsg(msg, "この種目のプールがすべてDNFのため計算できません。別の記録を入れてください。", "err");
+return;
+}
+hideMsg(msg);
+var pbtn = $("runBtn");
+pbtn.disabled = true; pbtn.textContent = "計算中…";
+setTimeout(function(){
+try{ runPbSimulation(pbPool); }
+finally { pbtn.disabled = false; pbtn.textContent = "確率を計算する"; }
+}, 30);
+return;
+}
 var pool = selectedSolves();
 if (!pool.length ||!allSolves.length){
 showMsg(msg, "先にステップ1で記録を入れてください（ファイル・貼り付け・サンプルのいずれか）。", "err");
@@ -1933,21 +2103,6 @@ return;
 var okTimes = pool.filter(function(s){ return!s.dnf;}).length;
 if (!okTimes){
 showMsg(msg, "選択中の記録がすべてDNFのため計算できません。別の記録を入れてください。", "err");
-return;
-}
-if (currentGoalMode() === "pb"){
-if (!selectedPb){
-showMsg(msg, "先にWCA IDで公式PBを取得し、種目を選んでください（ステップ2の「自分のPB更新」）。", "err");
-$("pbPanel").scrollIntoView({ behavior: "smooth", block: "start"});
-return;
-}
-hideMsg(msg);
-var btn = $("runBtn");
-btn.disabled = true; btn.textContent = "計算中…";
-setTimeout(function(){
-try{ runPbSimulation(pool); }
-finally { btn.disabled = false; btn.textContent = "確率を計算する"; }
-}, 30);
 return;
 }
 var target = parseTimeText($("targetInput").value);
@@ -1968,7 +2123,19 @@ var effPool = effectivePool(pool, corr);
 var main = simulate(effPool, target, mode, cutoffN, 0);
 var shifts = [0.5, 1.0, 2.0];
 var sens = shifts.map(function(sh){ return { shift: sh, prob: simulate(effPool, target, mode, cutoffN, sh).prob};});
-var pbRes = selectedPb? simulatePB(effPool, selectedPb): null;
+/* 併記するPB更新確率は、PB種目に対応するプールで計算する（現在のプールと種目が違う場合はそちらを使う） */
+var pbRes = null;
+if (selectedPb){
+if (csTimerData){
+var mpb = getEventPool(selectedPb.eventId);
+if (mpb.length && mpb.some(function(s){ return!s.dnf;})){
+var pcorr = getCorrection(mpb);
+pbRes = simulatePB(effectivePool(mpb, pcorr), selectedPb);
+}
+} else {
+pbRes = simulatePB(effPool, selectedPb);
+}
+}
 var pct = main.prob * 100;
 $("resultBlock").classList.add("show");
 $("mainBigPct").style.display = "";
