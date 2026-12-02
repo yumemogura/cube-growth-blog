@@ -426,7 +426,7 @@ footer .related a:hover{text-decoration:underline}
 <div class="meta" id="compDetailMeta"></div>
 </div>
 <div class="ev-blocks" id="overviewBody"></div>
-<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。</p>
+<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際に成立したローリングAo5/Mo3だけの平均です（DNFで不成立の窓は期待平均には含めません）。PB更新確率は単発・平均それぞれの値で、平均側ではDNF平均を更新失敗として数えます。各ブロックにはDNF率と平均成立確率も併記します。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。</p>
 </div>
 <p class="empty-note" id="overviewEmpty" data-i18n="overviewEmpty">まだ大会が選ばれていません。ステップ2で大会を選んでください。</p>
 
@@ -434,7 +434,7 @@ footer .related a:hover{text-decoration:underline}
 
 <footer id="footerBlock">
 <h3 data-i18n="footerHead">計算方法と注意</h3>
-<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。</p>
+<p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。ただし平均のPB更新確率では、DNFで平均が成立しない窓（Ao5は窓内にDNFが2回以上、Mo3はDNFが1回でもある窓）も母数に含め、更新失敗として数えます（従来のように母数から除くことはしません）。期待平均だけは、成立した窓の平均です。各ブロックに表示する「平均成立確率」は、プールのDNF率 d から決定的に計算した値で、Ao5は (1−d)^5＋5d(1−d)^4、Mo3は (1−d)^3 です。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はDNF窓を含めた全ウィンドウが5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。</p>
 <p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストと、アクセス件数・利用回数の計測のためのGoatCounterへの件数送信だけです。読み込んだ記録データそのものは送信されません。</p>
 <p data-i18n="footerAnalytics">アクセス件数と利用回数の計測に GoatCounter を使っています。個人を特定する情報や、読み込んだ記録データは送信されません。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
@@ -500,13 +500,14 @@ blkExpected: "期待", blkPb: "PB", blkPbProb: "PB更新確率", blkCutoff: "カ
 blkSingle: "単発", blkAvg: "平均", pbNone: "公式PBなし",
 movesUnit: "手", pbCalcNA: "対象外（ポイント制のため計算しません）",
 fmcNote: "FMCは手数で計算しています。練習記録に手数を入力している前提です（時間で記録している場合は数値が合いません）。",
+dnfLine: "DNF率 {p}%（{d}/{n}件）／ {f}成立確率 {q}% ※DNF平均はPB平均の更新失敗として数えています",
 rankNoData: "順位データなし", rankNoPb: "PBなし",
 rankNoDataPreReg: "申込開始前のためサイクシートなし",
 rankNoDataNoRegistrants: "まだ登録者がいないためサイクシートなし",
 rankNoDataEventNoEntrants: "その種目のサイクシートなし（その種目の登録者がいません）",
 rankNoDataEventNoPb: "その種目のサイクシートなし（登録者のPBデータなし）",
 rankRegOpens: "申込開始： {d}",
-overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。",
+overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際に成立したローリングAo5/Mo3だけの平均です（DNFで不成立の窓は期待平均には含めません）。PB更新確率は単発・平均それぞれの値で、平均側ではDNF平均を更新失敗として数えます。各ブロックにはDNF率と平均成立確率も併記します。分布グラフは各種目の直下にあり、単発／平均を切り替えられます。",
 overviewEmpty: "まだ大会が選ばれていません。ステップ2で大会を選んでください。",
 expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う練習記録",
 legendFast: "ラインより速い記録", legendSlow: "ラインより遅い記録", legendCut: "カットオフ", legendPb: "PB",
@@ -515,7 +516,7 @@ sensTitle: "詳細：感度分析（速くなったらどうなるか）", sensH
 sensColShift: "記録プールの補正", sensColProb: "達成確率", sensColDiff: "変化",
 copyBtn: "結果テキストをコピー", copyNote: "選択中の種目の要約をコピーします。",
 footerHead: "計算方法と注意",
-footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。",
+footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。ただし平均のPB更新確率では、DNFで平均が成立しない窓（Ao5は窓内にDNFが2回以上、Mo3はDNFが1回でもある窓）も母数に含め、更新失敗として数えます（従来のように母数から除くことはしません）。期待平均だけは、成立した窓の平均です。各ブロックに表示する「平均成立確率」は、プールのDNF率 d から決定的に計算した値で、Ao5は (1−d)^5＋5d(1−d)^4、Mo3は (1−d)^3 です。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はDNF窓を含めた全ウィンドウが5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。",
 footerPrivacy: "入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストと、アクセス件数・利用回数の計測のためのGoatCounterへの件数送信だけです。読み込んだ記録データそのものは送信されません。",
 footerAnalytics: "アクセス件数と利用回数の計測に GoatCounter を使っています。個人を特定する情報や、読み込んだ記録データは送信されません。",
 footerNote: "このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。",
@@ -549,7 +550,7 @@ summaryHypoExp: " 期待平均で見た予想順位は {r}位 / {n}人です。"
 summaryHypoPb: " PB平均で見た予想順位は {r}位 / {n}人です。",
 pbNotFetched: "WCA IDで公式PBを取得すると表示されます",
 pbNoAvg: "PB平均の記録なし", pbNoSingle: "PB単発の記録なし",
-pbAvgSub: "公式PB{f} {t} を下回る確率（実際の{f} {total}個中{hit}個が未満）",
+pbAvgSub: "公式PB{f} {t} を下回る確率（実際の{f} 全{total}窓中{hit}窓が未満。DNF平均の窓は失敗として数えます）",
 pbSingleSub: "公式PB単発 {t} を、5試技中1回でも下回る確率（対象{n}件中{hit}件が未満、その割合から計算）",
 cutoffSub: "{t} 以下を最初の{n}試技で1回でも出す確率（対象{c}件中{h}件が以下、その割合から計算）",
 detailRound: "第1ラウンド", attemptsUnit: "試技",
@@ -663,13 +664,14 @@ blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB update chance", blkCutoff: 
 blkSingle: "Single", blkAvg: "Average", pbNone: "No official PB",
 movesUnit: " moves", pbCalcNA: "Not calculated (points-based event)",
 fmcNote: "FMC is calculated in moves. This assumes your FMC practice records are entered as move counts — if they are recorded as times, the numbers will not match.",
+dnfLine: "DNF rate {p}% ({d}/{n}) / Valid {f} chance {q}% — DNF averages count as misses for the PB average chance",
 rankNoData: "No psych sheet data", rankNoPb: "No PB",
 rankNoDataPreReg: "No psych sheet yet — registration hasn't opened",
 rankNoDataNoRegistrants: "No psych sheet yet — no registrants yet",
 rankNoDataEventNoEntrants: "No psych sheet for this event (no one is registered for this event)",
 rankNoDataEventNoPb: "No psych sheet for this event (no PB data for its entrants)",
 rankRegOpens: "Registration opens: {d}",
-overviewNote: "Expected single: the average of the best time in each block of attempts (block size = the round's number of attempts). Expected average: the mean of your actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Each event's distribution chart appears right below it — switch between single and average.",
+overviewNote: "Expected single: the average of the best time in each block of attempts (block size = the round's number of attempts). Expected average: the mean of your valid rolling Ao5/Mo3 values only (windows that are DNF averages are excluded from the expected average). PB update chance is shown separately for single and average; for the average, DNF averages count as misses. Each block also shows the DNF rate and the chance of a valid average. Each event's distribution chart appears right below it — switch between single and average.",
 overviewEmpty: "No competition selected yet. Pick one in step 2.",
 expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Practice records used",
 legendFast: "Faster than the line", legendSlow: "Slower than the line", legendCut: "Cutoff", legendPb: "PB",
@@ -678,7 +680,7 @@ sensTitle: "Details: sensitivity analysis", sensHead: "Sensitivity — if everyt
 sensColShift: "Pool adjustment", sensColProb: "Chance", sensColDiff: "Change",
 copyBtn: "Copy result text", copyNote: "Copies a summary of the selected event.",
 footerHead: "How it works & notes",
-footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average. PB update chances are an approximation based on empirical rates counted from overlapping sliding windows (the windows are not independent of each other).",
+footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. For the PB average chance, windows that become DNF averages (Ao5: two or more DNFs in the window; Mo3: any DNF in the window) stay in the denominator and count as misses — they are not excluded. The expected average alone is the mean of valid windows only. The “chance of a valid average” shown in each block is computed deterministically from the pool's DNF rate d: for Ao5, (1−d)^5 + 5d(1−d)^4; for Mo3, (1−d)^3. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows in total, including DNF windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average. PB update chances are an approximation based on empirical rates counted from overlapping sliding windows (the windows are not independent of each other).",
 footerPrivacy: "Your records, favorite competitions, WCA ID, correction settings and computed comp-day scores are stored only in this browser and are never sent to or stored on a server. Storage uses this device's localStorage. The only external requests are GET requests to the official WCA API (www.worldcubeassociation.org) for competition data, official PBs and official results, plus count-only requests to GoatCounter to measure page views and usage counts. Your record data itself is never sent.",
 footerAnalytics: "Page views and usage counts are measured with GoatCounter. No personally identifying information and none of your loaded record data are sent.",
 footerNote: "This is an unofficial fan-made tool and is not affiliated with the World Cube Association (WCA). Always check official cutoffs and advancement conditions on each competition's official page.",
@@ -711,7 +713,7 @@ summaryHypoExp: " Predicted rank by expected average: #{r} of {n}.",
 summaryHypoPb: " Predicted rank by PB average: #{r} of {n}.",
 pbNotFetched: "Fetch your official PBs with your WCA ID to see this",
 pbNoAvg: "No PB average on record", pbNoSingle: "No PB single on record",
-pbAvgSub: "Chance of beating your official PB {f} of {t} ({hit} of your {total} actual {f} values were below it)",
+pbAvgSub: "Chance of beating your official PB {f} of {t} ({hit} of your {total} actual {f} windows were below it; DNF-average windows count as misses)",
 pbSingleSub: "Chance of beating your official PB single of {t} at least once in 5 attempts ({hit} of {n} records were below it; computed from that proportion)",
 cutoffSub: "Chance of recording {t} or faster within the first {n} attempts ({h} of {c} records qualify; computed from that proportion)",
 detailRound: "Round 1", attemptsUnit: "attempts",
@@ -1230,6 +1232,8 @@ var n = pool.length;
 return { n: n, hit: hit, dnfCount: dnfCount, times: times, p: n? hit / n: 0};
 }
 function avgStats(pool, size, target, strict){
+/* DNF平均になる窓も母数（total）に含め、ヒットしない＝更新失敗として数える。
+   metrics には成立した窓の値だけを入れる（期待平均・分布用）。確率は hit / total で出す */
 var total = 0, hit = 0, dnfWindows = 0, metrics = [];
 for (var i = 0; i + size <= pool.length; i++){
 var win = pool.slice(i, i + size);
@@ -1240,6 +1244,16 @@ metrics.push(v);
 if (strict? v < target: v <= target) hit++;
 }
 return { total: total, hit: hit, dnfWindows: dnfWindows, metrics: metrics, prob: total? hit / total: 0};
+}
+/* 平均成立確率：プールのDNF率 d から決定的に計算する。
+   Ao5はDNFが1回以内なら成立するので (1-d)^5 + 5d(1-d)^4、Mo3はDNFなしでのみ成立するので (1-d)^3 */
+function avgValidProb(dnfRate, size){
+var d = dnfRate;
+if (typeof d !== "number" || !isFinite(d)) return null;
+d = clamp(d, 0, 1);
+var q = 1 - d;
+if (size === 3) return Math.pow(q, 3);
+return Math.pow(q, 5) + 5 * d * Math.pow(q, 4);
 }
 function simulate(pool, target, mode, cutoffN, shift){
 var shifted = pool;
@@ -2415,11 +2429,21 @@ expSingle: { value: null, blocks: 0 }, expAvg: { value: null, count: 0 },
 cutoff: null, cutoffProb: null, cutoffEv: null, timeLimit: null,
 pb: null, pbRes: null,
 rank: null, rankTotal: 0, rankState: "noid", borderAvgCs: null, mySeed: null,
-hypoExp: null, hypoPb: null, hypoPrimary: null
+hypoExp: null, hypoPb: null, hypoPrimary: null,
+dnfCount: 0, dnfRate: null, avgValidProb: null, avgSize: avgSize
 };
 if (hasPool){
 out.expSingle = expectedSingle(effPool, attemptsForFormat(r1.format));
 out.expAvg = expectedAvg(effPool, avgSize);
+/* DNF率は補正後プールで数える（補正はDNFを変換しないため件数は変わらない）。
+   手数種目（FMC）とポイント制種目（複数目隠し）はDNFの意味が違うため対象外 */
+if (!MOVES_EVENTS[eventId] && !PB_DISPLAY_ONLY_EVENTS[eventId]){
+var dnfCnt = 0;
+effPool.forEach(function(s){ if (s.dnf) dnfCnt++; });
+out.dnfCount = dnfCnt;
+out.dnfRate = effPool.length? dnfCnt / effPool.length: null;
+out.avgValidProb = out.dnfRate === null? null: avgValidProb(out.dnfRate, avgSize);
+}
 }
 if (r1.cutoff && typeof r1.cutoff.attemptResult === "number"){
 /* 最小手数のカットオフは手数そのもの（プール単位＝手数と一致）。複数目隠しのカットオフ値は符号化値なので対象にしない */
@@ -2441,7 +2465,7 @@ if (rec){
 out.pb = { eventId: eventId, singleCs: rec.singleCs, avgCs: rec.avgCs, mbldBest: rec.mbldBest || null };
 if (hasPool && !PB_DISPLAY_ONLY_EVENTS[eventId]){
 var pr = simulatePB(effPool, out.pb);
-/* 平均系はウィンドウ5個未満なら記録不足として確率を出さない */
+/* 平均系は、DNF窓を含めた全ウィンドウが5個未満なら記録不足として確率を出さない（注釈の定義と一致させる） */
 if (pr.avgEv && pr.avgEv.total < 5){ pr.avgProb = null;}
 if (pr.singleEv && pr.singleEv.n < 5){ pr.singleProb = null;}
 out.pbRes = pr;
@@ -2694,6 +2718,20 @@ fmcNoteEl.className = "ev-note warn";
 fmcNoteEl.style.marginTop = "6px";
 fmcNoteEl.textContent = t("fmcNote");
 blk.appendChild(fmcNoteEl);
+}
+/* DNF率と平均成立確率の併記（手数・ポイント制種目は対象外。s側で null のまま） */
+if (s.hasPool && s.dnfRate !== null && s.dnfRate !== undefined && s.avgValidProb !== null && s.avgValidProb !== undefined){
+var dnfEl = document.createElement("div");
+dnfEl.className = "ev-note";
+dnfEl.style.marginTop = "6px";
+dnfEl.textContent = t("dnfLine", {
+p: (s.dnfRate * 100).toFixed(1),
+d: s.dnfCount,
+n: s.effPool.length,
+f: s.avgSize === 3? "Mo3": "Ao5",
+q: (s.avgValidProb * 100).toFixed(1)
+});
+blk.appendChild(dnfEl);
 }
 /* 分布グラフをブロック直下に置く（記録不足の種目はグラフの代わりにその旨を表示） */
 var histRefs = null;
