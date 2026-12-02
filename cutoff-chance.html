@@ -119,8 +119,6 @@ background:var(--bg2);
 .filebox.drag{ border-color:var(--accent);}
 .filebox p{ margin:0 0 10px; color:var(--muted); font-size:13.5px;}
 input[type="file"]{ max-width:100%; color:var(--muted);}
-.altload{ margin-top:16px; border-top:1px solid var(--line-soft); padding-top:14px;}
-.altload-head{ margin:0 0 6px; font-size:14px; font-weight:700;}
 
 .msg{ border-radius:10px; padding:10px 13px; font-size:13.5px; margin-top:12px; display:none;}
 .msg.show{ display:block;}
@@ -284,15 +282,6 @@ footer p{ margin:0 0 8px;}
 <div class="filebox" id="dropbox">
 <p>csTimerで「エクスポート」した.txt ファイルを選んでください（ドラッグ＆ドロップも可）。</p>
 <input type="file" id="fileInput" accept=".txt,.json,text/plain,application/json" />
-</div>
-<div class="altload">
-<p class="altload-head">ファイル選択が開けないときは（アプリ内表示など）</p>
-<p class="hint" style="margin:0 0 8px">csTimerのエクスポートファイル（.txt）をメモ帳などで開き、中身をすべてコピーして下に貼り付けてください。ファイルを選んだ場合とまったく同じ読み込み処理を行います。</p>
-<label class="field" for="jsonPasteArea" style="margin-top:0">エクスポートファイルの中身を貼り付け</label>
-<textarea id="jsonPasteArea" placeholder="csTimerエクスポートの内容（{&quot;session1&quot;: ...} のようなJSON） をここに貼り付け"></textarea>
-<div class="row" style="margin-top:10px">
-<button type="button" class="btn primary" id="jsonPasteBtn">この内容を読み込む</button>
-</div>
 </div>
 <div id="sessionRow" style="display:none">
 <label class="field" for="sessionSelect">セッション</label>
@@ -687,14 +676,33 @@ if (code === 2000) sec += 2; /* +2 ペナルティを加算 */
 return { dnf: false, time: sec};
 }
 var csTimerData = null; /* {sessionKey: solves[]} */
+var SCRAMBLE_NAMES = {
+"333": "3x3x3", "222": "2x2x2", "444": "4x4x4", "555": "5x5x5", "666": "6x6x6", "777": "7x7x7",
+"333bf": "3BLD", "444bf": "4BLD", "555bf": "5BLD",
+"333mbf": "MBLD", "333mbld": "MBLD", "mbld": "MBLD",
+"333oh": "3x3x3 片手", "333fm": "3x3x3 最小手数",
+"clock": "クロック", "minx": "メガミンクス", "pyram": "ピラミンクス", "skewb": "スキューブ",
+"sq1": "Square-1", "fto": "FTO"
+};
+function scrambleLabel(code){
+if (!code) return "";
+var c = String(code).trim();
+if (!c) return "";
+return SCRAMBLE_NAMES[c] || c;
+}
 function loadCsTimerJson(obj){
 var sessions = {};
 var names = {};
+var scrs = {};
 try{
 var props = obj.properties || {};
 var sd = props.sessionData || {};
+if (typeof sd === "string"){ try{ sd = JSON.parse(sd);}catch(e2){ sd = {};}}
 for (var key in sd){
-if (sd[key] && sd[key].name) names[key] = sd[key].name;
+if (!sd[key]) continue;
+var altKey = /^session\d+$/.test(key)? key.replace("session", ""): "session" + key;
+if (sd[key].name){ names[key] = sd[key].name; names[altKey] = sd[key].name;}
+if (sd[key].scr){ scrs[key] = sd[key].scr; scrs[altKey] = sd[key].scr;}
 }
 }catch(e){}
 for (var k in obj){
@@ -706,7 +714,7 @@ for (var i = 0; i < arr.length; i++){
 var s = csTimerEntryToSolve(arr[i]);
 if (s) solves.push(s);
 }
-if (solves.length) sessions[k] = { solves: solves, name: names[k] || k};
+if (solves.length) sessions[k] = { solves: solves, name: names[k] || k, scr: scrs[k] || ""};
 }
 return sessions;
 }
@@ -730,7 +738,8 @@ sel.innerHTML = "";
 keys.forEach(function(k){
 var opt = document.createElement("option");
 opt.value = k;
-opt.textContent = sessions[k].name + "（" + sessions[k].solves.length + "件）";
+var scrText = scrambleLabel(sessions[k].scr);
+opt.textContent = scrText? sessions[k].name + "（" + scrText + "・" + sessions[k].solves.length + "件）": sessions[k].name + "（" + sessions[k].solves.length + "件）";
 sel.appendChild(opt);
 });
 $("sessionRow").style.display = "block";
@@ -744,7 +753,7 @@ function handleCsTimerFile(file){
 var msg = $("inputMsg");
 var reader = new FileReader();
 reader.onload = function(){ handleCsTimerText(reader.result);};
-reader.onerror = function(){ showMsg(msg, "ファイルの読み込みに失敗しました。下の「ファイルの中身を貼り付け」からも読み込めます。", "err");};
+reader.onerror = function(){ showMsg(msg, "ファイルの読み込みに失敗しました。ファイルを確認して、もう一度選択してください。", "err");};
 reader.readAsText(file);
 }
 
@@ -794,14 +803,6 @@ $("pane-" + btn.getAttribute("data-tab")).classList.add("active");
 });
 $("fileInput").addEventListener("change", function(e){
 if (e.target.files && e.target.files[0]) handleCsTimerFile(e.target.files[0]);
-});
-$("jsonPasteBtn").addEventListener("click", function(){
-var text = $("jsonPasteArea").value;
-if (!text || !text.trim()){
-showMsg($("inputMsg"), "貼り付け欄が空です。csTimerエクスポートファイルの中身を貼り付けてください。", "err");
-return;
-}
-handleCsTimerText(text);
 });
 var dropbox = $("dropbox");
 ["dragenter", "dragover"].forEach(function(ev){ dropbox.addEventListener(ev, function(e){ e.preventDefault(); dropbox.classList.add("drag");});});
