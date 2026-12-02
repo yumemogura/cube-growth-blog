@@ -88,6 +88,14 @@ input[type="file"]{max-width:100%;color:var(--muted)}
 #inputMsg.msg.info{background:none;border:none;color:var(--muted)}
 
 .comp-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+/* ---- 国・地域セレクタ（検索付きドロップダウン） ---- */
+.region-wrap{position:relative;flex:0 1 210px;min-width:160px}
+.region-list{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(24,36,48,.18);z-index:40;padding:4px 0;text-align:left}
+.region-group{font-size:11.5px;font-weight:800;color:var(--muted2);letter-spacing:.06em;padding:9px 12px 3px}
+.region-opt{display:block;width:100%;text-align:left;background:none;border:none;padding:8px 12px;font-size:14px;cursor:pointer;color:var(--text);min-height:2.25rem}
+.region-opt:hover{background:rgba(37,99,235,.07)}
+.region-opt.sel{background:rgba(37,99,235,.10);font-weight:800}
+.region-none{padding:10px 12px;font-size:13px;color:var(--muted2)}
 .comp-item{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:var(--bg2);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--text)}
 .comp-item:hover{border-color:var(--muted2)}
 .comp-item .main{flex:1 1 auto;min-width:0}
@@ -117,8 +125,9 @@ select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;pad
 .corr-toggle-btn{border:1.5px solid var(--line);background:var(--panel);color:var(--muted);border-radius:10px;padding:10px 18px;cursor:pointer;font-weight:800;font-size:14.5px;white-space:nowrap}
 .corr-toggle-btn.on{background:var(--corr);border-color:var(--corr);color:#ffffff}
 .corr-toggle-btn:disabled{opacity:.45;cursor:not-allowed}
-/* 状態表示は常時表示・固定高さ。ON/OFFやメッセージでバーの高さが変わらないようにする */
-.corr-status{margin-top:10px;font-size:13.5px;font-weight:700;color:#9a3412;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.40);border-radius:10px;padding:9px 12px;min-height:72px;display:flex;align-items:center}
+/* 状態表示は常時表示・固定高さ。ON/OFFやメッセージでバーの高さが変わらないようにする。
+   高さはON時のゲージ表示（ラベル行＋ゲージ＋軸ラベル＋補正詳細）が収まる値に固定する */
+.corr-status{margin-top:10px;font-size:13.5px;font-weight:700;color:#9a3412;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.40);border-radius:10px;padding:9px 12px;height:144px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .corr-status.plain{background:var(--bg2);border-color:var(--line-soft);color:var(--muted);font-weight:600}
 .corr-status.ok{background:rgba(5,150,105,.10);border-color:rgba(5,150,105,.45);color:#047857}
 .corr-status.err{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.40);color:#b91c1c}
@@ -155,6 +164,29 @@ select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;pad
 canvas.hist.hist-mini{height:118px;margin-top:8px}
 .ev-hist .hist-legend{margin-top:6px}
 body.corr-on .ev-block .cv{color:var(--corr)}
+/* 補正ON時、種目スコアの符号で数値の色を変える：プラス（本番に強い）＝緑、マイナス（本番に弱い）＝赤、スコアなし/0は従来のオレンジ */
+body.corr-on .ev-block.corr-pos .cv{color:#059669}
+body.corr-on .ev-block.corr-neg .cv{color:#dc2626}
+/* ---- 補正バー内の強さゲージ ---- */
+.gauge-wrap{width:100%}
+.gauge-top{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+.gauge-label{font-size:16.5px;font-weight:900;line-height:1.3}
+.gauge-label.pos2{color:#059669}
+.gauge-label.pos1{color:#0d9488}
+.gauge-label.even{color:#50657a}
+.gauge-label.neg1{color:#ea580c}
+.gauge-label.neg2{color:#dc2626}
+.gauge-score{font-size:13px;font-weight:800;color:var(--text)}
+.gauge-evals{font-size:12px;font-weight:700;color:var(--muted)}
+.gauge-bar{position:relative;height:12px;border-radius:6px;margin-top:7px;background:linear-gradient(to right,#dc2626 0%,#dc2626 12.5%,#f59e0b 12.5%,#f59e0b 37.5%,#94a3b8 37.5%,#94a3b8 62.5%,#34d399 62.5%,#34d399 87.5%,#059669 87.5%,#059669 100%)}
+.gauge-marker{position:absolute;top:50%;left:50%;width:17px;height:17px;border-radius:50%;background:#ffffff;border:3px solid #182430;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.gauge-axis{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--muted2);margin-top:3px}
+.gauge-detail{font-size:12.5px;font-weight:700;color:#9a3412;margin-top:4px;line-height:1.45}
+/* ---- 種目ブロック見出しの本番力チップ ---- */
+.ev-head-left{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ev-chip{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;background:rgba(234,88,12,.10);color:#9a3412;border:1px solid rgba(234,88,12,.40)}
+.ev-chip.pos{background:rgba(5,150,105,.10);color:#047857;border-color:rgba(5,150,105,.45)}
+.ev-chip.neg{background:rgba(220,38,38,.08);color:#b91c1c;border-color:rgba(220,38,38,.40)}
 @media (max-width:640px){
 .wrap{padding:16px 10px 40px}
 section.card{padding:16px 10px 18px}
@@ -289,12 +321,10 @@ footer .credit{margin-top:16px;font-size:12px;color:var(--muted2)}
 <label class="field" for="compSearch" style="margin-top:0" data-i18n="compSearchLabel">大会名で検索</label>
 <input type="search" id="compSearch" placeholder="Tokyo, Osaka, Championship…" />
 </div>
-<div>
-<label class="field" for="regionSelect" style="margin-top:0" data-i18n="regionLabel">対象地域</label>
-<select id="regionSelect">
-<option value="JP" selected data-i18n="regionJP">日本のみ</option>
-<option value="" data-i18n="regionWorld">全世界</option>
-</select>
+<div class="region-wrap">
+<label class="field" for="regionInput" style="margin-top:0" data-i18n="regionLabel">対象地域</label>
+<input type="text" id="regionInput" autocomplete="off" />
+<div class="region-list" id="regionList" style="display:none" role="listbox" aria-label="Country / region"></div>
 </div>
 <div>
 <button type="button" class="btn primary" id="compSearchBtn" data-i18n="compSearchBtn">大会を検索</button>
@@ -421,6 +451,7 @@ mappingTitle: "セッションと種目の対応づけ",
 mappingDesc: "「PB or Fluke?」と同じ対応表（csTimerのスクランブル種別コード → WCA種目）で自動判定しています。スクランブル未設定の session1 は 3x3x3 として扱います。同じ種目に複数のセッションが対応する場合は、その全セッションの記録を時刻順に合体したものを、その種目のプールとして使います。判定が違うときは右の選択で付け替えたり「対象外」にしたりできます。",
 step2Title: "大会を選ぶ", step2Desc: "大会を選ぶと、全種目の一覧（期待タイム・カットオフ・予想順位）が下に出ます。",
 compSearchLabel: "大会名で検索", regionLabel: "対象地域", regionJP: "日本のみ", regionWorld: "全世界",
+regionPlaceholder: "国名で検索できます", regionNoMatch: "該当する国がありません",
 compSearchBtn: "大会を検索", compSearchHint: "空欄で検索すると、開催日が近い順に今後の大会が表示されます（今後約6か月・最大25件）。",
 compIdLabel: "大会ID または 大会ページのURLから直接読み込む", compIdBtn: "読み込む",
 favTitle: "お気に入り大会", favHint: "☆を付けた大会をこの端末にだけ保存します。",
@@ -518,6 +549,9 @@ corrScoreNone: "PB or Fluke? スコアなし",
 corrDetail: "{head}／シフト {shift}秒 / ばらつき ×{spread}",
 corrDetailFull: "{summary} — 手動補正 {manual} を、プール平均 {mean}・標準偏差 {sd} 秒に変換式どおり適用しました。",
 corrManualNone: "未入力", overallLabel: "全体", cellsUnit: "件",
+gaugeStrong: "本番に強い", gaugeSlightStrong: "本番にやや強い", gaugeEven: "本番と練習は互角", gaugeSlightWeak: "本番にやや弱い", gaugeWeak: "本番に弱い",
+gaugeOverall: "全体スコア {s}", gaugeEvals: "評価 {n} 件", gaugeWeakEnd: "弱い −2", gaugeMid: "0", gaugeStrongEnd: "+2 強い",
+chipScore: "本番力 {s}", chipScoreOverall: "本番力（全体） {s}",
 flukeMeta: "WCA ID： {id} ／ 計算日時： {when}。補正ONのとき、種目ごとに自動で使われます。",
 periodFull: "全期間", periodDays: "今日から{d}日間",
 copyDone: "コピーしました。そのままXなどに貼り付けられます。",
@@ -570,6 +604,7 @@ mappingTitle: "Session → event mapping",
 mappingDesc: "Events are auto-detected using the same mapping as “PB or Fluke?” (csTimer scramble type code → WCA event). A session1 with no scramble set counts as 3x3x3. When several sessions map to one event, all of their records are merged in chronological order to form that event's pool. Use the dropdown on the right to remap a session or exclude it.",
 step2Title: "Pick a competition", step2Desc: "Picking a competition shows the all-events list (expected times, cutoffs, predicted ranks) below.",
 compSearchLabel: "Search by name", regionLabel: "Region", regionJP: "Japan only", regionWorld: "Worldwide",
+regionPlaceholder: "Type to search countries", regionNoMatch: "No matching country",
 compSearchBtn: "Search", compSearchHint: "Leave the box empty and search to list upcoming competitions in date order (next ~6 months, up to 25).",
 compIdLabel: "Load directly by competition ID or page URL", compIdBtn: "Load",
 favTitle: "Favorite competitions", favHint: "Competitions you star are saved on this device only.",
@@ -666,6 +701,9 @@ corrScoreNone: "No PB or Fluke? score",
 corrDetail: "{head} / shift {shift}s / spread ×{spread}",
 corrDetailFull: "{summary} — manual {manual}, applied exactly as the formula states to the pool mean {mean} and standard deviation {sd}s.",
 corrManualNone: "not set", overallLabel: "Overall", cellsUnit: "",
+gaugeStrong: "Strong on the day", gaugeSlightStrong: "Slightly strong on the day", gaugeEven: "Same as practice", gaugeSlightWeak: "Slightly weak on the day", gaugeWeak: "Weak on the day",
+gaugeOverall: "Overall score {s}", gaugeEvals: "{n} evaluations", gaugeWeakEnd: "Weak −2", gaugeMid: "0", gaugeStrongEnd: "+2 Strong",
+chipScore: "Comp-day {s}", chipScoreOverall: "Comp-day (overall) {s}",
 flukeMeta: "WCA ID: {id} / computed: {when}. Applied per event while correction is ON.",
 periodFull: "All time", periodDays: "Last {d} days (including today)",
 copyDone: "Copied. You can paste it into X etc.",
@@ -716,6 +754,11 @@ var k = el.getAttribute("data-i18n");
 if (I18N[lang][k]) el.textContent = I18N[lang][k];
 });
 $("langBtn").textContent = t("langBtn");
+if (typeof updateRegionInputLabel === "function"){
+var ri = $("regionInput");
+if (ri) ri.placeholder = t("regionPlaceholder");
+updateRegionInputLabel();
+}
 updateCorrToggleUI();
 renderFavs();
 renderMappingUI();
@@ -1461,6 +1504,58 @@ btn.textContent = corrOn? t("corrToggleOn"): t("corrToggleOff");
 /* 補正ONの間は body に印を付け、補正対象の数値をアクセント色（オレンジ）で表示する */
 document.body.classList.toggle("corr-on", corrOn);
 }
+function gaugeLevel(score){
+if (score >= 1.5) return { cls: "pos2", label: t("gaugeStrong") };
+if (score >= 0.5) return { cls: "pos1", label: t("gaugeSlightStrong") };
+if (score > -0.5) return { cls: "even", label: t("gaugeEven") };
+if (score > -1.5) return { cls: "neg1", label: t("gaugeSlightWeak") };
+return { cls: "neg2", label: t("gaugeWeak") };
+}
+/* 補正ON時：状態表示エリア（固定高さ）の中に全体スコアのゲージを描く。
+   スケールは −2〜+2、ゾーン色分け（弱い=赤 … 強い=緑）に現在位置のマーカーを置く */
+function renderCorrGauge(el, corr){
+var overall = flukeData && typeof flukeData.overall === "number"? flukeData.overall: null;
+if (overall === null) return false;
+el.innerHTML = "";
+var wrap = document.createElement("div");
+wrap.className = "gauge-wrap";
+var lv = gaugeLevel(overall);
+var top = document.createElement("div");
+top.className = "gauge-top";
+var lab = document.createElement("span");
+lab.className = "gauge-label " + lv.cls;
+lab.textContent = lv.label;
+var sc = document.createElement("span");
+sc.className = "gauge-score";
+sc.textContent = t("gaugeOverall", { s: fmtScore(overall) });
+var ev = document.createElement("span");
+ev.className = "gauge-evals";
+var totalCells = 0;
+Object.keys(flukeData.events || {}).forEach(function(k){ totalCells += flukeData.events[k].cells || 0;});
+ev.textContent = t("gaugeEvals", { n: totalCells });
+top.appendChild(lab); top.appendChild(sc); top.appendChild(ev);
+wrap.appendChild(top);
+var bar = document.createElement("div");
+bar.className = "gauge-bar";
+var marker = document.createElement("div");
+marker.className = "gauge-marker";
+marker.style.left = (clamp((overall + 2) / 4, 0, 1) * 100).toFixed(1) + "%";
+bar.appendChild(marker);
+wrap.appendChild(bar);
+var axis = document.createElement("div");
+axis.className = "gauge-axis";
+var axL = document.createElement("span"); axL.textContent = t("gaugeWeakEnd");
+var axM = document.createElement("span"); axM.textContent = t("gaugeMid");
+var axR = document.createElement("span"); axR.textContent = t("gaugeStrongEnd");
+axis.appendChild(axL); axis.appendChild(axM); axis.appendChild(axR);
+wrap.appendChild(axis);
+var det = document.createElement("div");
+det.className = "gauge-detail";
+det.textContent = corrSummaryText(corr);
+wrap.appendChild(det);
+el.appendChild(wrap);
+return true;
+}
 function updateCorrStatus(){
 /* 状態表示の更新箇所では必ずボタンの有効/無効も欄の内容に同期させる（入力イベント待ちにしない） */
 updateCorrToggleUI();
@@ -1477,7 +1572,9 @@ var evId = selectedEventId;
 var pool = evId? getEventPool(evId): [];
 var corr = getCorrection(pool.length? pool: null, evId);
 el.className = "corr-status";
+if (!renderCorrGauge(el, corr)){
 el.textContent = t("corrStatusOn", { detail: corrSummaryText(corr) }) + (flukeData && flukeData.wcaId? " (WCA ID: " + flukeData.wcaId + ")": "");
+}
 } else if (!id){
 el.className = "corr-status plain";
 el.textContent = t("corrStatusNeedId");
@@ -1526,7 +1623,8 @@ return;
 corrOn = true;
 try{ localStorage.setItem(WCAID_KEY, id);}catch(e){}
 saveCorrection();
-setCorrFlash(t("corrDone", { n: out.totalCells, s: flukeData && flukeData.overall!== null && flukeData.overall!== undefined? fmtScore(flukeData.overall): "—" }), "ok");
+/* 成功時はフラッシュ文ではなくゲージを表示する（評価件数・全体スコアはゲージ側に出る） */
+corrFlash = null;
 updateCorrToggleUI();
 updateCorrStatus();
 if (currentComp) renderOverview();
@@ -1631,10 +1729,152 @@ row.appendChild(item); row.appendChild(star);
 list.appendChild(row);
 });
 }
+/* ================= 国・地域セレクタ（WCA APIの国一覧を大陸ごとにグループ化、検索で絞り込み） ================= */
+var REGION_KEY = "cutoff-chance-region";
+var regionValue = "JP"; /* "" = 全世界。デフォルトは日本、前回選択があれば引き継ぐ */
+try{
+var savedRegion = localStorage.getItem(REGION_KEY);
+if (savedRegion !== null && savedRegion !== undefined) regionValue = String(savedRegion);
+}catch(e){}
+var countriesData = null; /* [{iso2, name, continent}]。取得前・失敗時は null のまま（全世界＋日本だけ選べる） */
+var CONTINENT_ORDER = ["Asia", "Europe", "North America", "South America", "Africa", "Oceania"];
+var CONTINENT_NAMES = {
+"Asia": { ja: "アジア", en: "Asia" }, "Europe": { ja: "ヨーロッパ", en: "Europe" },
+"North America": { ja: "北アメリカ", en: "North America" }, "South America": { ja: "南アメリカ", en: "South America" },
+"Africa": { ja: "アフリカ", en: "Africa" }, "Oceania": { ja: "オセアニア", en: "Oceania" }
+};
+var JA_COUNTRIES = { JP: "日本", US: "アメリカ", CN: "中国", TW: "台湾", HK: "香港", KR: "韓国", GB: "イギリス", FR: "フランス", DE: "ドイツ", ES: "スペイン", IT: "イタリア", AU: "オーストラリア", NZ: "ニュージーランド", CA: "カナダ", BR: "ブラジル", IN: "インド", ID: "インドネシア", TH: "タイ", VN: "ベトナム", PH: "フィリピン", SG: "シンガポール", MY: "マレーシア", RU: "ロシア", PL: "ポーランド", NL: "オランダ", SE: "スウェーデン", NO: "ノルウェー", DK: "デンマーク", FI: "フィンランド", CH: "スイス", AT: "オーストリア", BE: "ベルギー", PT: "ポルトガル", MX: "メキシコ", AR: "アルゼンチン", CL: "チリ", CO: "コロンビア", ZA: "南アフリカ", EG: "エジプト", TR: "トルコ", IL: "イスラエル", AE: "アラブ首長国連邦", SA: "サウジアラビア" };
+function countryDisplayName(c){
+if (lang === "ja" && JA_COUNTRIES[c.iso2]) return JA_COUNTRIES[c.iso2];
+return c.name;
+}
+function regionDisplayLabel(){
+if (!regionValue) return t("regionWorld");
+if (countriesData){
+for (var i = 0; i < countriesData.length; i++){
+if (countriesData[i].iso2 === regionValue) return countryDisplayName(countriesData[i]);
+}
+}
+if (regionValue === "JP") return lang === "ja"? "日本": "Japan";
+return regionValue;
+}
+function updateRegionInputLabel(){
+var inp = $("regionInput");
+if (inp) inp.value = regionDisplayLabel();
+}
+function setRegion(v){
+regionValue = v;
+try{ localStorage.setItem(REGION_KEY, v);}catch(e){}
+closeRegionList();
+updateRegionInputLabel();
+}
+function regionOpt(label, value){
+var b = document.createElement("button");
+b.type = "button";
+b.className = "region-opt" + (regionValue === value? " sel": "");
+b.textContent = label;
+b.setAttribute("role", "option");
+b.addEventListener("mousedown", function(e){ e.preventDefault(); setRegion(value);});
+return b;
+}
+function renderRegionList(filter){
+var list = $("regionList");
+if (!list) return;
+list.innerHTML = "";
+var f = String(filter || "").trim().toLowerCase();
+function matches(c){
+if (!f) return true;
+return c.name.toLowerCase().indexOf(f) >= 0
+|| (JA_COUNTRIES[c.iso2] && JA_COUNTRIES[c.iso2].indexOf(f) >= 0)
+|| c.iso2.toLowerCase() === f;
+}
+var any = false;
+/* 先頭に固定：全世界／日本（他国に埋もれないようにする） */
+if (!f || t("regionWorld").toLowerCase().indexOf(f) >= 0 || "worldwide".indexOf(f) >= 0){
+list.appendChild(regionOpt(t("regionWorld"), ""));
+any = true;
+}
+var jpEntry = null;
+if (countriesData) countriesData.forEach(function(c){ if (c.iso2 === "JP") jpEntry = c;});
+if (!jpEntry) jpEntry = { iso2: "JP", name: "Japan", continent: "Asia" };
+if (matches(jpEntry)){
+list.appendChild(regionOpt(countryDisplayName(jpEntry), "JP"));
+any = true;
+}
+if (countriesData){
+var byContinent = {};
+countriesData.forEach(function(c){
+if (c.iso2 === "JP") return;
+if (!matches(c)) return;
+var key = c.continent || "Other";
+if (!byContinent[key]) byContinent[key] = [];
+byContinent[key].push(c);
+});
+var order = CONTINENT_ORDER.slice();
+Object.keys(byContinent).forEach(function(k){ if (order.indexOf(k) < 0) order.push(k);});
+order.forEach(function(cont){
+var arr = byContinent[cont];
+if (!arr ||!arr.length) return;
+arr.sort(function(a, b){ return countryDisplayName(a).localeCompare(countryDisplayName(b), lang === "ja"? "ja": "en");});
+var head = document.createElement("div");
+head.className = "region-group";
+head.textContent = CONTINENT_NAMES[cont]? CONTINENT_NAMES[cont][lang]: cont;
+list.appendChild(head);
+arr.forEach(function(c){ list.appendChild(regionOpt(countryDisplayName(c), c.iso2));});
+any = true;
+});
+}
+if (!any){
+var none = document.createElement("div");
+none.className = "region-none";
+none.textContent = t("regionNoMatch");
+list.appendChild(none);
+}
+}
+function openRegionList(){
+renderRegionList("");
+$("regionList").style.display = "block";
+}
+function closeRegionList(){
+var list = $("regionList");
+if (list) list.style.display = "none";
+}
+function loadCountries(){
+fetch("https://www.worldcubeassociation.org/api/v0/countries")
+.then(function(r){
+if (!r.ok) throw new Error("http " + r.status);
+return r.json();
+})
+.then(function(list){
+countriesData = (Array.isArray(list)? list: []).filter(function(c){ return c && c.iso2 && c.name && String(c.iso2).length === 2;})
+.map(function(c){ return { iso2: String(c.iso2), name: String(c.name), continent: c.continentId || "" };});
+updateRegionInputLabel();
+})
+.catch(function(){ /* 取得できなくても全世界＋日本では検索できる */ });
+}
+$("regionInput").addEventListener("focus", function(){
+this.select();
+openRegionList();
+});
+$("regionInput").addEventListener("input", function(){
+renderRegionList(this.value);
+$("regionList").style.display = "block";
+});
+$("regionInput").addEventListener("blur", function(){
+setTimeout(function(){ closeRegionList(); updateRegionInputLabel();}, 150);
+});
+$("regionInput").addEventListener("keydown", function(e){
+if (e.key === "Escape"){ closeRegionList(); updateRegionInputLabel(); this.blur();}
+else if (e.key === "Enter"){
+var first = $("regionList").querySelector(".region-opt");
+if (first && $("regionList").style.display!== "none"){ e.preventDefault(); first.dispatchEvent(new MouseEvent("mousedown")); }
+}
+});
+
 function searchCompetitions(){
 var msg = $("compMsg");
 var q = $("compSearch").value.trim();
-var region = $("regionSelect").value;
+var region = regionValue;
 var today = new Date();
 var end = new Date(today.getTime() + 183 * 24 * 60 * 60 * 1000);
 var params = new URLSearchParams();
@@ -1922,6 +2162,11 @@ var s = summarizeEvent(ev);
 lastSummaries[ev.eventId] = s;
 var blk = document.createElement("div");
 blk.className = "ev-block" + (ev.eventId === selectedEventId? " selected": "");
+/* 補正ON時は種目スコアの符号でブロックに印を付け、数値（.cv）の色を符号連動にする */
+if (corrOn && s.corr.score !== null && s.corr.score !== undefined){
+if (s.corr.score > 0) blk.classList.add("corr-pos");
+else if (s.corr.score < 0) blk.classList.add("corr-neg");
+}
 blk.setAttribute("data-event", ev.eventId);
 blk.setAttribute("tabindex", "0");
 blk.setAttribute("role", "button");
@@ -1979,7 +2224,22 @@ head.className = "ev-head";
 var evNameEl = document.createElement("span");
 evNameEl.className = "ev-name";
 evNameEl.textContent = eventName(ev.eventId);
-head.appendChild(evNameEl);
+var headLeft = document.createElement("span");
+headLeft.className = "ev-head-left";
+headLeft.appendChild(evNameEl);
+/* 補正ON時は見出しに本番力チップを付ける（種目スコア優先、無ければ全体スコアと明記。どちらも無ければ出さない） */
+if (corrOn && flukeData){
+var chipScore = null, chipIsOverall = false;
+if (flukeData.events && flukeData.events[ev.eventId] && typeof flukeData.events[ev.eventId].score === "number"){ chipScore = flukeData.events[ev.eventId].score; }
+else if (typeof flukeData.overall === "number"){ chipScore = flukeData.overall; chipIsOverall = true; }
+if (chipScore !== null){
+var chip = document.createElement("span");
+chip.className = "ev-chip" + (chipScore > 0? " pos": chipScore < 0? " neg": "");
+chip.textContent = t(chipIsOverall? "chipScoreOverall": "chipScore", { s: fmtScore(chipScore) });
+headLeft.appendChild(chip);
+}
+}
+head.appendChild(headLeft);
 var fmtEl = document.createElement("span");
 fmtEl.className = "ev-fmt";
 fmtEl.textContent = t("detailRound") + " (" + (FORMAT_NAMES[s.round1.format] || s.round1.format || "") + ")";
@@ -2235,6 +2495,8 @@ refs.legend.appendChild(note2);
 (function init(){
 loadFlukeData();
 renderFlukeResult();
+loadCountries();
+updateRegionInputLabel();
 try{
 var savedWcaId = localStorage.getItem(WCAID_KEY);
 if (savedWcaId) $("wcaIdInput").value = savedWcaId;
