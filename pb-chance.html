@@ -324,10 +324,6 @@ footer p{ margin:0 0 8px;}
 <p>csTimerで「エクスポート」した.txt ファイルを選んでください（ドラッグ＆ドロップも可）。</p>
 <input type="file" id="fileInput" accept=".txt,.json,text/plain,application/json" />
 </div>
-<div id="sessionRow" style="display:none">
-<label class="field" for="sessionSelect">セッション</label>
-<select id="sessionSelect"></select>
-</div>
 </div>
 
 <div class="tabpane" id="pane-paste">
@@ -468,6 +464,10 @@ footer p{ margin:0 0 8px;}
 <div class="goalpane active" id="goal-direct">
 <div class="sim-grid">
 <div>
+<label class="field" for="directEventSelect" style="margin-top:0">種目（使う記録）</label>
+<select id="directEventSelect"></select>
+</div>
+<div>
 <label class="field" for="targetInput" style="margin-top:0">目標タイム（秒 または m:ss）</label>
 <input type="text" id="targetInput" inputmode="decimal" placeholder="例）10.00 / 1:30.00" value="12.00" />
 </div>
@@ -493,7 +493,7 @@ footer p{ margin:0 0 8px;}
 <input type="text" id="eventLabelInput" placeholder="例）3x3x3" />
 </div>
 </div>
-<p class="hint">大会やPBから選んだ目標も、ここに反映されます。</p>
+<p class="hint">この種目に対応するセッションの合体プールで計算します。貼り付け・サンプルの記録は、この種目の記録として扱います。大会やPBから選んだ目標も、ここに反映されます。</p>
 </div>
 </section>
 
@@ -713,7 +713,10 @@ return filterByPeriod(allSolves);
 }
 
 function updateStats(){
-if (!allSolves.length){ $("runNote").textContent = "まずステップ1で記録を入れてください。"; return;}
+if (!allSolves.length){
+$("runNote").textContent = csTimerData? "選択中の種目に対応する記録がありません。種目や対応づけを確認してください。": "まずステップ1で記録を入れてください。";
+return;
+}
 var pool = selectedSolves();
 $("runNote").textContent = periodLabel() + "の記録 " + pool.length + " 件を使って計算します。";
 if (typeof updateCorrPreview === "function") updateCorrPreview();
@@ -761,7 +764,13 @@ for (var key in sd){
 if (!sd[key]) continue;
 var altKey = /^session\d+$/.test(key)? key.replace("session", ""): "session" + key;
 if (sd[key].name){ names[key] = sd[key].name; names[altKey] = sd[key].name;}
-if (sd[key].scr){ scrs[key] = sd[key].scr; scrs[altKey] = sd[key].scr;}
+/* スクランブル種別は sessionData エントリの opt.scrType に入っている（「PB or Fluke?」と同じ読み方）。
+直下の scrType / scr もフォールバックで見る */
+var scrCode = "";
+if (sd[key].opt && typeof sd[key].opt === "object" && sd[key].opt.scrType) scrCode = String(sd[key].opt.scrType);
+else if (sd[key].scrType) scrCode = String(sd[key].scrType);
+else if (sd[key].scr) scrCode = String(sd[key].scr);
+if (scrCode){ scrs[key] = scrCode; scrs[altKey] = scrCode;}
 }
 }catch(e){}
 for (var k in obj){
@@ -781,12 +790,6 @@ if (solves.length) sessions[k] = { solves: solves, name: names[k] || k, scr: scr
 }
 return sessions;
 }
-function applySession(key){
-if (!csTimerData ||!csTimerData[key]) return;
-allSolves = csTimerData[key].solves.slice();
-solveSourceLabel = "csTimer「" + csTimerData[key].name + "」";
-updateStats();
-}
 function handleCsTimerText(text){
 var msg = $("inputMsg");
 try{
@@ -795,26 +798,21 @@ var sessions = loadCsTimerJson(obj);
 var keys = Object.keys(sessions);
 if (!keys.length) throw new Error("empty");
 csTimerData = sessions;
-keys.sort(function(a, b){ return parseInt(a.replace("session",""),10) - parseInt(b.replace("session",""),10);});
-var sel = $("sessionSelect");
-sel.innerHTML = "";
-keys.forEach(function(k){
-var opt = document.createElement("option");
-opt.value = k;
-var scrText = scrambleLabel(sessions[k].scr);
-opt.textContent = scrText? sessions[k].name + "（" + scrText + "・" + sessions[k].solves.length + "件）": sessions[k].name + "（" + sessions[k].solves.length + "件）";
-sel.appendChild(opt);
-});
-$("sessionRow").style.display = "block";
 renderMappingUI();
-/* PB種目を選択済みなら、その種目の合体プールへ自動で切り替える */
+/* PB種目を選択済みなら、その種目の合体プールへ自動で切り替える。
+そうでなければ、直接指定パネルで選んだ種目の合体プールを表示する */
 var syncedToPb = false;
 if (typeof selectedPb!== "undefined" && selectedPb) syncedToPb = syncPoolToEvent(selectedPb.eventId);
-if (!syncedToPb) applySession(keys[0]);
+var directOk = false;
+if (!syncedToPb) directOk = applyDirectPool();
 updatePbPoolInfo();
 /* 大会を先に読み込んでいた場合は、プール表示を結びつけ直す */
 refreshBatchPools();
-showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "。種目ごとの合体プールは下の「セッションと種目の対応づけ」で確認できます" + (syncedToPb && selectedPb? "（選択中のPB種目 " + eventName(selectedPb.eventId) + " のプールに切り替えました）": "（最初のセッション " + sessions[keys[0]].solves.length + " 件を表示しています）") + "。", "ok");
+var poolNote;
+if (syncedToPb && selectedPb) poolNote = "（選択中のPB種目 " + eventName(selectedPb.eventId) + " のプールを表示しています）";
+else if (directOk) poolNote = "（直接指定の種目 " + eventName(directEventId()) + " のプール " + allSolves.length + " 件を表示しています）";
+else poolNote = "（直接指定の種目 " + eventName(directEventId()) + " に対応するセッションはありません。種目を変えるか、下の対応づけを確認してください）";
+showMsg(msg, "csTimerファイルを読み込みました。セッション数: " + keys.length + "。種目ごとの合体プールは下の「セッションと種目の対応づけ」で確認できます" + poolNote + "。", "ok");
 }catch(e){
 showMsg(msg, "読み取れませんでした。csTimerのエクスポート（.txt）の中身かどうかを確認してください。タイムだけの貼り付けは「貼り付け」タブでも読み込めます。", "err");
 }
@@ -881,7 +879,6 @@ dropbox.addEventListener("drop", function(e){
 var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
 if (f) handleCsTimerFile(f);
 });
-$("sessionSelect").addEventListener("change", function(){ applySession(this.value);});
 $("pasteLoadBtn").addEventListener("click", function(){
 var msg = $("inputMsg");
 var res = parsePasted($("pasteArea").value);
@@ -893,7 +890,6 @@ csTimerData = null;
 renderMappingUI();
 updatePbPoolInfo();
 refreshBatchSessionSelects();
-$("sessionRow").style.display = "none";
 allSolves = res.solves;
 solveSourceLabel = "貼り付け入力";
 updateStats();
@@ -904,7 +900,6 @@ csTimerData = null;
 renderMappingUI();
 updatePbPoolInfo();
 refreshBatchSessionSelects();
-$("sessionRow").style.display = "none";
 allSolves = genSample();
 solveSourceLabel = "サンプル記録";
 updateStats();
@@ -1135,9 +1130,13 @@ saveSessionOverrides();
 updateMappingSummary();
 refreshBatchPools();
 $("batchResult").innerHTML = "";
-if (typeof selectedPb!== "undefined" && selectedPb){
-updatePbPoolInfo();
-syncPoolToEvent(selectedPb.eventId);
+if (typeof selectedPb!== "undefined" && selectedPb) updatePbPoolInfo();
+if (csTimerData){
+if (currentGoalMode() === "pb" && typeof selectedPb!== "undefined" && selectedPb){
+if (!syncPoolToEvent(selectedPb.eventId)){ allSolves = []; solveSourceLabel = ""; updateStats();}
+} else {
+applyDirectPool();
+}
 }
 }
 /* ステップ1の表示プールを、その種目の合体プールへ切り替える（PB種目切り替え時に使う） */
@@ -1173,6 +1172,46 @@ el.textContent = "使う記録プール： " + ks.map(function(k){ return csTime
 function recentPoolOf(solves){
 return filterByPeriod(solves);
 }
+
+/* 直接指定モードで使う種目（ステップ2の直接指定パネルで選ぶ）。記録の出所は種目ごとの合体プールに一本化する */
+function directEventId(){
+var s = $("directEventSelect");
+return s && s.value? s.value: "333";
+}
+/* ステップ1の表示プールを、直接指定で選んだ種目の合体プールへ切り替える。
+対応セッションが無い種目ではプールを空にし、他の種目の記録を流用しない。
+貼り付け・サンプル使用時（csTimerDataなし）は現在の記録をそのまま、その種目のプールとして扱う */
+function applyDirectPool(){
+if (!csTimerData) return false;
+var evId = directEventId();
+allSolves = getMergedSolvesForEvent(evId);
+var names = getSessionsForEvent(evId).map(function(k){ return csTimerData[k].name;});
+solveSourceLabel = names.length? "csTimer合体プール「" + names.join("＋") + "」（" + eventName(evId) + "）": "";
+updateStats();
+return names.length > 0;
+}
+(function initDirectEventSelect(){
+var sel = $("directEventSelect");
+if (!sel) return;
+ALL_EVENT_IDS.forEach(function(evId){
+var o = document.createElement("option");
+o.value = evId; o.textContent = eventName(evId);
+sel.appendChild(o);
+});
+sel.value = "333";
+sel.addEventListener("change", function(){ if (csTimerData) applyDirectPool();});
+})();
+/* 目標の決め方を切り替えたら、表示プールもそのモードの種目プールへ合わせる */
+document.querySelectorAll(".goal-choice").forEach(function(b){
+b.addEventListener("click", function(){
+if (!csTimerData) return;
+if (b.getAttribute("data-goal") === "pb"){
+if (typeof selectedPb!== "undefined" && selectedPb) syncPoolToEvent(selectedPb.eventId);
+} else {
+applyDirectPool();
+}
+});
+});
 
 function renderCompList(comps){
 var list = $("compList");
@@ -1601,9 +1640,10 @@ $("pbUseAvgBtn").disabled =!rec.avgCs;
 $("pbFavSingleBtn").disabled =!rec.singleCs;
 $("pbFavAvgBtn").disabled =!rec.avgCs;
 $("eventLabelInput").value = eventName(rec.eventId);
-/* 種目を切り替えたら、使うセッション（合体プール）もその種目のものへ自動で切り替える */
+/* 種目を切り替えたら、使うセッション（合体プール）もその種目のものへ自動で切り替える。
+対応セッションが無い種目ではプールを空にし、前の種目の記録を残さない */
 updatePbPoolInfo();
-if (csTimerData) syncPoolToEvent(rec.eventId);
+if (csTimerData && !syncPoolToEvent(rec.eventId)){ allSolves = []; solveSourceLabel = ""; updateStats();}
 }
 function fetchPb(){
 var msg = $("pbMsg");
@@ -2087,6 +2127,11 @@ setTimeout(function(){
 try{ runPbSimulation(pbPool); }
 finally { pbtn.disabled = false; pbtn.textContent = "確率を計算する"; }
 }, 30);
+return;
+}
+if (csTimerData && !getSessionsForEvent(directEventId()).length){
+showMsg(msg, "対応するセッションがありません。" + eventName(directEventId()) + " に対応するcsTimerセッションがないため計算できません（他の種目の記録は使いません）。直接指定パネルの種目を変えるか、ステップ1の「セッションと種目の対応づけ」で変更できます。", "err");
+$("mappingBlock").scrollIntoView({ behavior: "smooth", block: "center"});
 return;
 }
 var pool = selectedSolves();
