@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light" />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" href="data:," />
 <title>PB更新確率シミュレーター — PB Chance Simulator</title>
 <style>
 :root{
---bg:#0f1418; --bg2:#131a20; --panel:#182129; --panel2:#1e2a34;
---line:#2a3844; --line-soft:#22303c;
---text:#eef3f6; --muted:#9db0bf; --muted2:#71879a;
---accent:#ffb020; --accent-ink:#1a1405;
---teal:#2dd4bf; --green:#34d399; --red:#f87171;
+--bg:#edf0f4; --bg2:#f7f9fb; --panel:#ffffff; --panel2:#e8edf3;
+--line:#bfcdd9; --line-soft:#dde4ec;
+--text:#182430; --muted:#50657a; --muted2:#687f95;
+--accent:#2563eb; --accent-ink:#ffffff;
+--teal:#0d9488; --green:#059669; --red:#dc2626;
+--corr:#ea580c; --corr-dark:#c2410c;
 --radius:14px;
 }
 *{box-sizing:border-box}
@@ -32,13 +33,13 @@ header.hero{padding:24px 20px 20px;margin-top:4px;background:var(--bg2);border:1
 .trial-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent-ink);flex:0 0 auto}
 .lang-btn{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:6px 16px;cursor:pointer;font-weight:800;font-size:13.5px;min-height:2.4rem}
 .lang-btn:hover{border-color:var(--accent)}
-.trial-note{margin:12px 0 0;padding:10px 13px;background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.45);border-radius:10px;color:#fde68a;font-size:13.5px;line-height:1.6}
+.trial-note{margin:12px 0 0;padding:10px 13px;background:rgba(217,119,6,.10);border:1px solid rgba(217,119,6,.45);border-radius:10px;color:#92400e;font-size:13.5px;line-height:1.6}
 .hero .eyebrow{font-size:12px;font-weight:800;letter-spacing:.32em;color:var(--teal);margin:14px 0 8px}
 .hero h1{font-size:clamp(30px,7vw,46px);line-height:1.18;margin:0 0 10px;font-weight:900}
 .hero h1 .accent{color:var(--accent)}
 .hero p.lead{margin:0;color:var(--muted);font-size:15.5px;max-width:680px}
 .hero .how{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
-.hero .how span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:5px 11px}
+.hero .how span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:#ffffff;border-radius:999px;padding:5px 11px}
 .hero .how span b{color:var(--text);font-weight:700}
 
 section.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 16px 20px;margin-top:18px}
@@ -76,12 +77,12 @@ input[type="file"]{max-width:100%;color:var(--muted)}
 
 .msg{border-radius:10px;padding:10px 13px;font-size:13.5px;margin-top:12px;display:none}
 .msg.show{display:block}
-.msg.ok{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45);color:#a7f3d0}
-.msg.err{background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.45);color:#fecaca}
-.msg.info{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.35);color:#99f6e4}
+.msg.ok{background:rgba(5,150,105,.10);border:1px solid rgba(5,150,105,.45);color:#047857}
+.msg.err{background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.40);color:#b91c1c}
+.msg.info{background:rgba(13,148,136,.08);border:1px solid rgba(13,148,136,.40);color:#0f766e}
 #inputMsg{background:none;border:none;padding:0;margin-top:8px;font-size:12.5px;color:var(--muted)}
-#inputMsg.msg.ok{background:none;border:none;color:#6ee7b7}
-#inputMsg.msg.err{background:none;border:none;color:#fca5a5}
+#inputMsg.msg.ok{background:none;border:none;color:#059669}
+#inputMsg.msg.err{background:none;border:none;color:#dc2626}
 #inputMsg.msg.info{background:none;border:none;color:var(--muted)}
 
 .comp-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -107,71 +108,49 @@ details.adv>summary{cursor:pointer;font-weight:800;font-size:14.5px;min-height:2
 select.map-select{flex:0 1 190px;width:auto;min-width:150px;font-size:13.5px;padding:7px 9px}
 
 /* ---- 補正バー ---- */
-.corr-bar{background:var(--bg2);border:1px solid rgba(255,176,32,.4);border-radius:12px;padding:14px;margin-bottom:16px}
-.corr-bar .bar-title{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.05em;margin:0 0 10px}
+.corr-bar{background:#ffffff;border:1px solid rgba(234,88,12,.45);border-radius:12px;padding:14px;margin-bottom:16px}
+.corr-bar .bar-title{font-size:13px;font-weight:800;color:var(--corr-dark);letter-spacing:.05em;margin:0 0 10px}
 .corr-grid{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .corr-grid .grow{flex:1 1 170px}
 .corr-toggle-btn{border:1.5px solid var(--line);background:var(--panel);color:var(--muted);border-radius:10px;padding:10px 18px;cursor:pointer;font-weight:800;font-size:14.5px;white-space:nowrap}
-.corr-toggle-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.corr-toggle-btn.on{background:var(--corr);border-color:var(--corr);color:#ffffff}
 .corr-toggle-btn:disabled{opacity:.45;cursor:not-allowed}
-.corr-status{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--text);background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);border-radius:10px;padding:9px 12px;display:none}
-.corr-status.show{display:block}
-.corr-status.plain{background:var(--panel);border-color:var(--line-soft);color:var(--muted);font-weight:600}
+/* 状態表示は常時表示・固定高さ。ON/OFFやメッセージでバーの高さが変わらないようにする */
+.corr-status{margin-top:10px;font-size:13.5px;font-weight:700;color:#9a3412;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.40);border-radius:10px;padding:9px 12px;min-height:72px;display:flex;align-items:center}
+.corr-status.plain{background:var(--bg2);border-color:var(--line-soft);color:var(--muted);font-weight:600}
+.corr-status.ok{background:rgba(5,150,105,.10);border-color:rgba(5,150,105,.45);color:#047857}
+.corr-status.err{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.40);color:#b91c1c}
 .period-wrap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:700}
 .period-wrap select{width:auto;min-width:128px;font-size:13.5px;padding:7px 9px;min-height:2.25rem}
 .aux-corr{margin-top:10px}
 .aux-corr summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted);min-height:2rem;display:flex;align-items:center}
 .aux-corr .inner{padding-top:6px;max-width:420px}
 
-/* ---- 全種目一覧表 ---- */
+/* ---- 全種目一覧（種目ごとのブロック形式） ---- */
 .table-scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line-soft);border-radius:10px;max-width:100%}
-#overviewBlock .table-scroll{overflow-x:hidden;overflow-y:hidden}
-table.overview{border-collapse:collapse;width:100%;max-width:100%;table-layout:fixed;font-size:16px;line-height:1.45}
-table.overview col.c-event{width:19%}
-table.overview col.c-exps{width:11.5%}
-table.overview col.c-expa{width:11.5%}
-table.overview col.c-cut{width:14.5%}
-table.overview col.c-cutp{width:14.5%}
-table.overview col.c-pb{width:13%}
-table.overview col.c-rank{width:16%}
-table.overview th,table.overview td{padding:12px 8px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;overflow-wrap:break-word}
-table.overview th{background:var(--bg2);color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:.01em;line-height:1.35;white-space:pre-line;overflow-wrap:break-word;vertical-align:bottom}
-table.overview th:nth-child(2),table.overview th:nth-child(3),table.overview th:nth-child(4),table.overview th:nth-child(5),table.overview th:nth-child(6),table.overview th:nth-child(7){text-align:right}
-table.overview tbody tr{cursor:pointer}
-table.overview tbody tr:hover td{background:rgba(255,255,255,.03)}
-table.overview tbody tr.selected td{background:rgba(255,176,32,.10)}
-table.overview tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
-table.overview td.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
-table.overview td:last-child{white-space:normal;overflow-wrap:break-word}
-table.overview .ev-name{font-weight:800;font-size:16.5px;line-height:1.35;display:block;overflow-wrap:break-word}
-table.overview .sub{display:block;font-size:12.5px;color:var(--muted2);white-space:normal;line-height:1.45;overflow-wrap:break-word;margin-top:2px}
-table.overview .prob{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-table.overview .insufficient{color:var(--muted2);white-space:normal;overflow-wrap:break-word;font-size:13.5px;line-height:1.4}
-table.overview td:first-child{text-align:left}
-table.overview td.insufficient{text-align:left;font-weight:600}
+.ev-blocks{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ev-block{background:#ffffff;border:1px solid var(--line-soft);border-radius:12px;padding:12px 14px 10px;cursor:pointer;text-align:left;width:100%}
+.ev-block:hover{border-color:var(--muted2)}
+.ev-block.selected{border-color:var(--accent);background:rgba(37,99,235,.05);box-shadow:inset 3px 0 0 var(--accent)}
+.ev-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line-soft);padding-bottom:6px;margin-bottom:4px}
+.ev-block .ev-name{font-weight:800;font-size:17.5px;line-height:1.35}
+.ev-fmt{font-size:12.5px;color:var(--muted2);white-space:nowrap}
+.ev-row{display:flex;gap:6px 10px;align-items:baseline;flex-wrap:wrap;padding:3.5px 0}
+.ev-k{flex:0 0 5.4em;font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.ev-v{font-size:15.5px;display:inline-flex;align-items:baseline;gap:5px}
+.ev-v b{font-variant-numeric:tabular-nums;font-weight:800}
+.ev-v .ev-sub{font-size:12px;color:var(--muted2);font-weight:700}
+.ev-sep{color:var(--muted2);font-size:13px}
+.ev-note{font-size:13.5px;color:var(--muted2);font-weight:600;line-height:1.45}
+.ev-note.warn{color:#b45309}
+body.corr-on .ev-block .cv{color:var(--corr)}
 @media (max-width:640px){
 .wrap{padding:16px 10px 40px}
 section.card{padding:16px 10px 18px}
-table.overview{font-size:14.5px;line-height:1.4}
-table.overview col.c-event{width:18%}
-table.overview col.c-exps{width:12%}
-table.overview col.c-expa{width:12%}
-table.overview col.c-cut{width:15.5%}
-table.overview col.c-cutp{width:15%}
-table.overview col.c-pb{width:13%}
-table.overview col.c-rank{width:14.5%}
-table.overview th,table.overview td{padding:11px 3px}
-table.overview th{font-size:12.5px;line-height:1.3}
-table.overview .ev-name{font-size:15px;line-height:1.3}
-table.overview td.num{font-size:14px;letter-spacing:-.02em}
-table.overview .prob{font-size:14.5px;letter-spacing:-.02em}
-table.overview .insufficient{font-size:12.5px}
-table.overview .sub{font-size:11.5px}
-}
-@media (max-width:380px){
-table.overview th,table.overview td{padding:10px 2px}
-table.overview td.num{font-size:13.5px}
-table.overview .prob{font-size:14px}
+.ev-block{padding:11px 11px 9px}
+.ev-block .ev-name{font-size:16.5px}
+.ev-k{flex-basis:5.2em;font-size:12px}
+.ev-v{font-size:15px}
 }
 .comp-head{margin-bottom:4px}
 .comp-head h3{margin:0;font-size:17px;font-weight:800}
@@ -183,8 +162,10 @@ table.overview .prob{font-size:14px}
 .detail .d-meta{color:var(--muted);font-size:13px;margin-bottom:12px}
 .big-nums{display:grid;grid-template-columns:1fr;gap:8px}
 @media (min-width:560px){.big-nums{grid-template-columns:1fr 1fr}}
-.big-num{background:var(--bg2);border:1px solid rgba(45,212,191,.35);border-radius:10px;padding:14px}
-.big-num.cut{border-color:rgba(255,176,32,.45)}
+.big-num{background:var(--bg2);border:1px solid rgba(13,148,136,.45);border-radius:10px;padding:14px}
+.big-num.cut{border-color:rgba(217,119,6,.55)}
+body.corr-on #pbAvgBox .v,body.corr-on #pbSingleBox .v,body.corr-on #cutoffBox .v{color:var(--corr)}
+body.corr-on #expSingleVal,body.corr-on #expAvgVal{color:var(--corr)}
 .big-num .k{font-size:12.5px;color:var(--muted);font-weight:700}
 .big-num .v{font-size:clamp(44px,11vw,60px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
 .big-num .v small{font-size:24px;font-weight:800}
@@ -196,7 +177,7 @@ table.overview .prob{font-size:14px}
 .exp-cell .v{font-size:21px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
 .exp-cell .v small{font-size:12px;color:var(--muted);font-weight:600}
 .summary-sentence{background:var(--bg2);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;font-size:14.5px;margin-top:12px}
-.corr-note{margin-top:10px;font-size:13.5px;font-weight:700;background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.45);color:#fde68a;border-radius:10px;padding:10px 13px;display:none}
+.corr-note{margin-top:10px;font-size:13.5px;font-weight:700;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.45);color:#9a3412;border-radius:10px;padding:10px 13px;display:none}
 .corr-note.show{display:block}
 canvas.hist{width:100%;height:220px;display:block;margin-top:14px;background:var(--bg2);border:1px solid var(--line-soft);border-radius:10px}
 .hist-cap{font-size:13px;font-weight:700;color:var(--muted);margin-top:14px}
@@ -206,7 +187,8 @@ table.sens{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
 table.sens th,table.sens td{padding:8px 10px;border-bottom:1px solid var(--line-soft);text-align:left}
 table.sens th{color:var(--muted);font-size:12px}
 table.sens td.p{font-weight:800;font-variant-numeric:tabular-nums}
-table.sens tr.cur td{background:rgba(255,176,32,.07)}
+table.sens tr.cur td{background:rgba(37,99,235,.06)}
+body.corr-on table.sens tr.cur td.p{color:var(--corr)}
 .copy-row{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #copyFallback{display:none;margin-top:10px}
 .seed-box{background:var(--bg2);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;margin-top:12px}
@@ -218,7 +200,7 @@ table.seed{border-collapse:collapse;width:100%;font-size:13px;min-width:0}
 table.seed th,table.seed td{padding:7px 8px;border-bottom:1px solid var(--line-soft);text-align:left}
 table.seed th{background:var(--panel);color:var(--muted);font-size:11.5px}
 table.seed td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-table.seed tr.me td{background:rgba(255,176,32,.12);font-weight:700}
+table.seed tr.me td{background:rgba(37,99,235,.10);font-weight:700}
 footer{margin-top:26px;color:var(--muted2);font-size:12.5px;line-height:1.8}
 footer h3{color:var(--muted);font-size:13px;margin:0 0 4px}
 footer p{margin:0 0 8px}
@@ -288,7 +270,7 @@ footer p{margin:0 0 8px}
 <!-- ============ 2. 大会選択 ============ -->
 <section class="card" id="sec-comp">
 <h2><span class="step">2</span><span data-i18n="step2Title">大会を選ぶ</span></h2>
-<p class="desc" data-i18n="step2Desc">大会を選ぶと、全種目の一覧表（期待タイム・カットオフ・予想順位）が下に出ます。</p>
+<p class="desc" data-i18n="step2Desc">大会を選ぶと、全種目の一覧（期待タイム・カットオフ・予想順位）が下に出ます。</p>
 
 <div class="row">
 <div class="grow">
@@ -333,7 +315,7 @@ footer p{margin:0 0 8px}
 <!-- ============ 3. 結果（一覧＋詳細） ============ -->
 <section class="card" id="sec-result">
 <h2><span class="step">3</span><span data-i18n="step3Title">結果</span></h2>
-<p class="desc" data-i18n="step3Desc">記録と大会がそろうと、全種目の一覧表が出ます。行を選ぶと、その種目の詳細が下に表示されます。</p>
+<p class="desc" data-i18n="step3Desc">記録と大会がそろうと、全種目の一覧が出ます。種目を選ぶと、その種目の詳細が下に表示されます。</p>
 
 <div class="corr-bar" id="corrBar">
 <p class="bar-title" data-i18n="corrBarTitle">本番強さ補正</p>
@@ -359,8 +341,7 @@ footer p{margin:0 0 8px}
 </select>
 </div>
 </div>
-<div class="corr-status" id="corrStatus" role="status"></div>
-<div class="msg" id="corrMsg" role="status"></div>
+<div class="corr-status plain" id="corrStatus" role="status"></div>
 <details class="aux-corr" id="auxCorr">
 <summary data-i18n="auxCorrTitle">補助設定： 手動の悪化率（任意）</summary>
 <div class="inner">
@@ -385,29 +366,8 @@ footer p{margin:0 0 8px}
 <h3 id="compDetailName"></h3>
 <div class="meta" id="compDetailMeta"></div>
 </div>
-<div class="table-scroll">
-<table class="overview" id="overviewTable">
-<colgroup><col class="c-event"><col class="c-exps"><col class="c-expa"><col class="c-cut"><col class="c-cutp"><col class="c-pb"><col class="c-rank"></colgroup>
-<thead>
-<tr>
-<th data-i18n="colEvent">種目</th>
-<th data-i18n="colExpSingle">期待
-単発</th>
-<th data-i18n="colExpAvg">期待
-平均</th>
-<th data-i18n="colCutoff">カットオフ</th>
-<th data-i18n="colCutoffProb">カットオフ
-達成確率</th>
-<th data-i18n="colPb">PB更新
-確率</th>
-<th data-i18n="colRank">予想
-順位</th>
-</tr>
-</thead>
-<tbody id="overviewBody"></tbody>
-</table>
-</div>
-<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は平均の値（PBを取得したときのみ）です。行を選ぶと下に詳細が出ます。</p>
+<div class="ev-blocks" id="overviewBody"></div>
+<p class="hint" data-i18n="overviewNote">期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。種目を選ぶと下に詳細が出ます。</p>
 </div>
 <p class="empty-note" id="overviewEmpty" data-i18n="overviewEmpty">まだ大会が選ばれていません。ステップ2で大会を選んでください。</p>
 
@@ -460,7 +420,7 @@ footer p{margin:0 0 8px}
 <div class="hist-legend">
 <span><span class="sw" style="background:var(--green)"></span><span data-i18n="legendFast">ラインより速い記録</span></span>
 <span><span class="sw" style="background:#5b7183"></span><span data-i18n="legendSlow">ラインより遅い記録</span></span>
-<span><span class="sw" style="background:var(--accent)"></span><span data-i18n="legendCut">カットオフ</span></span>
+<span><span class="sw" style="background:#d97706"></span><span data-i18n="legendCut">カットオフ</span></span>
 <span><span class="sw" style="background:var(--teal)"></span><span data-i18n="legendPb">PB</span></span>
 <span id="dnfShareNote"></span>
 </div>
@@ -525,13 +485,13 @@ sampleDesc: "手元に記録がない場合は、平均14秒台・標準偏差�
 sampleBtn: "サンプル記録を生成する",
 mappingTitle: "セッションと種目の対応づけ",
 mappingDesc: "「PB or Fluke?」と同じ対応表（csTimerのスクランブル種別コード → WCA種目）で自動判定しています。スクランブル未設定の session1 は 3x3x3 として扱います。同じ種目に複数のセッションが対応する場合は、その全セッションの記録を時刻順に合体したものを、その種目のプールとして使います。判定が違うときは右の選択で付け替えたり「対象外」にしたりできます。",
-step2Title: "大会を選ぶ", step2Desc: "大会を選ぶと、全種目の一覧表（期待タイム・カットオフ・予想順位）が下に出ます。",
+step2Title: "大会を選ぶ", step2Desc: "大会を選ぶと、全種目の一覧（期待タイム・カットオフ・予想順位）が下に出ます。",
 compSearchLabel: "大会名で検索", regionLabel: "対象地域", regionJP: "日本のみ", regionWorld: "全世界",
 compSearchBtn: "大会を検索", compSearchHint: "空欄で検索すると、開催日が近い順に今後の大会が表示されます（今後約6か月・最大25件）。",
 compIdLabel: "大会ID または 大会ページのURLから直接読み込む", compIdBtn: "読み込む",
 favTitle: "お気に入り大会", favHint: "☆を付けた大会をこの端末にだけ保存します。",
 favEmpty: "まだお気に入りはありません。検索結果や読み込んだ大会の ☆ を押すとここに追加されます。",
-step3Title: "結果", step3Desc: "記録と大会がそろうと、全種目の一覧表が出ます。行を選ぶと、その種目の詳細が下に表示されます。",
+step3Title: "結果", step3Desc: "記録と大会がそろうと、全種目の一覧が出ます。種目を選ぶと、その種目の詳細が下に表示されます。",
 corrBarTitle: "本番強さ補正", pbFetchBtn: "公式PBを取得",
 corrToggleOff: "本番強さ補正 OFF", corrToggleOn: "本番強さ補正 ON",
 periodLabel: "使う記録（今日から）", period7: "直近 7 日間", period14: "直近 14 日間", period30: "直近 30 日間", period90: "直近 90 日間", periodAll: "全期間",
@@ -539,7 +499,10 @@ auxCorrTitle: "補助設定： 手動の悪化率（任意）", auxCorrLabel: "�
 auxCorrHint: "補正ONのとき、スコア分の補正への追加として効きます（空欄なら追加なし）。変換式： 各タイム t を t' = 平均 + (t − 平均) × ばらつき倍率 + シフト量 に変換。シフト量 ＝ −スコア × 標準偏差 × 0.25 ＋ 平均 × 悪化率 ÷ 100。ばらつき倍率 ＝ 1 + max(0, −スコア) × 0.15。DNFは変換しません。",
 flukeColEvent: "種目", flukeColScore: "本番力スコア", flukeColCells: "評価件数",
 colEvent: "種目", colExpSingle: "期待\n単発", colExpAvg: "期待\n平均", colCutoff: "カットオフ", colCutoffProb: "カットオフ\n達成確率", colPb: "PB更新\n確率", colRank: "予想\n順位",
-overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は平均の値（PBを取得したときのみ）です。行を選ぶと下に詳細が出ます。",
+blkExpected: "期待", blkPb: "PB", blkPbProb: "PB更新確率", blkCutoff: "カットオフ", blkCutoffProb: "達成確率", blkRank: "予想順位",
+blkSingle: "単発", blkAvg: "平均", pbNone: "公式PBなし",
+rankNoData: "順位データなし", rankNoPb: "PBなし",
+overviewNote: "期待 単発は「ラウンドの試技数と同じ大きさのブロックごとのベスト」の平均、期待 平均は実際のローリングAo5/Mo3の平均です。PB更新確率は単発・平均それぞれの値です。種目を選ぶと下に詳細が出ます。",
 overviewEmpty: "まだ大会が選ばれていません。ステップ2で大会を選んでください。",
 expSingle: "期待 単発", expAvg: "期待 平均", expCutoff: "カットオフ", expPool: "使う記録",
 legendFast: "ラインより速い記録", legendSlow: "ラインより遅い記録", legendCut: "カットオフ", legendPb: "PB",
@@ -562,7 +525,7 @@ cutoffFirst: "最初の{n}試技", cutoffProbLabel: "カットオフ達成確率
 pbAvgProb: "PB平均 更新確率", pbSingleProb: "PB単発 更新確率（5試技）",
 pbAvgProbFmt: "PB平均 更新確率（{f}）", rankLabel: "予想順位",
 rankOf: "{r}位 / {n}人", borderSub: "進出ボーダー {r}位のPB平均： {t}",
-rankNoId: "WCA IDを入れると表示", rankNotReg: "登録者（accepted）に見つかりません",
+rankNoId: "IDを入れると表示", rankNotReg: "未登録（登録者リストにいません）",
 rankNeedComp: "—",
 pbNotFetched: "WCA IDで公式PBを取得すると表示されます",
 pbNoAvg: "PB平均の記録なし", pbNoSingle: "PB単発の記録なし",
@@ -652,13 +615,13 @@ sampleDesc: "No records handy? Try sample data (120 solves, mean ~14s, SD ~2.2s,
 sampleBtn: "Generate sample records",
 mappingTitle: "Session → event mapping",
 mappingDesc: "Events are auto-detected with the same table as “PB or Fluke?” (csTimer scramble type code → WCA event). A session1 with no scramble set counts as 3x3x3. When several sessions map to one event, all their records merged in time order form that event's pool. Use the selector on the right to remap a session or exclude it.",
-step2Title: "Pick a competition", step2Desc: "Picking a competition shows the all-events table (expected times, cutoffs, predicted ranks) below.",
+step2Title: "Pick a competition", step2Desc: "Picking a competition shows the all-events list (expected times, cutoffs, predicted ranks) below.",
 compSearchLabel: "Search by name", regionLabel: "Region", regionJP: "Japan only", regionWorld: "Worldwide",
 compSearchBtn: "Search", compSearchHint: "Search with an empty box to list upcoming competitions by date (next ~6 months, up to 25).",
 compIdLabel: "Load directly by competition ID or page URL", compIdBtn: "Load",
 favTitle: "Favorite competitions", favHint: "Competitions you star are saved on this device only.",
 favEmpty: "No favorites yet. Tap ☆ on a search result or a loaded competition to add it here.",
-step3Title: "Results", step3Desc: "Once records and a competition are ready, the all-events table appears. Select a row to see that event's details below.",
+step3Title: "Results", step3Desc: "Once records and a competition are ready, the all-events list appears. Select an event to see its details below.",
 corrBarTitle: "Competition-day strength correction", pbFetchBtn: "Fetch official PBs",
 corrToggleOff: "Correction OFF", corrToggleOn: "Correction ON",
 periodLabel: "Records to use (from today)", period7: "Last 7 days", period14: "Last 14 days", period30: "Last 30 days", period90: "Last 90 days", periodAll: "All time",
@@ -666,7 +629,10 @@ auxCorrTitle: "Auxiliary: manual slowdown % (optional)", auxCorrLabel: "On the d
 auxCorrHint: "When correction is ON, this adds to the score-based shift (blank = no addition). Formula: each time t becomes t' = mean + (t − mean) × spread + shift. Shift = −score × SD × 0.25 + mean × slowdown% ÷ 100. Spread = 1 + max(0, −score) × 0.15. DNFs are not transformed.",
 flukeColEvent: "Event", flukeColScore: "Comp-day score", flukeColCells: "Evaluations",
 colEvent: "Event", colExpSingle: "Exp.\nsingle", colExpAvg: "Exp.\naverage", colCutoff: "Cutoff", colCutoffProb: "Cutoff\nchance", colPb: "PB\nchance", colRank: "Predicted\nrank",
-overviewNote: "Expected single = average of the best of each block the size of the round's attempt count. Expected average = mean of actual rolling Ao5/Mo3 values. PB chance is the average value (only when PBs are fetched). Select a row for details below.",
+blkExpected: "Expected", blkPb: "PB", blkPbProb: "PB chance", blkCutoff: "Cutoff", blkCutoffProb: "Chance", blkRank: "Predicted rank",
+blkSingle: "Single", blkAvg: "Average", pbNone: "No official PB",
+rankNoData: "No seeding data", rankNoPb: "No PB",
+overviewNote: "Expected single = average of the best of each block the size of the round's attempt count. Expected average = mean of actual rolling Ao5/Mo3 values. PB update chance is shown separately for single and average. Select an event for details below.",
 overviewEmpty: "No competition selected yet. Pick one in step 2.",
 expSingle: "Expected single", expAvg: "Expected average", expCutoff: "Cutoff", expPool: "Records used",
 legendFast: "Faster than the line", legendSlow: "Slower than the line", legendCut: "Cutoff", legendPb: "PB",
@@ -688,7 +654,7 @@ cutoffFirst: "first {n} attempts", cutoffProbLabel: "Cutoff chance", cutoffNone:
 pbAvgProb: "PB average update chance", pbSingleProb: "PB single update chance (5 attempts)",
 pbAvgProbFmt: "PB average update chance ({f})", rankLabel: "Predicted rank",
 rankOf: "#{r} / {n}", borderSub: "Advancement border: PB avg of #{r} is {t}",
-rankNoId: "Enter a WCA ID to see", rankNotReg: "Not found among accepted registrants",
+rankNoId: "Enter your WCA ID to see", rankNotReg: "Not registered (not on the registrant list)",
 rankNeedComp: "—",
 pbNotFetched: "Fetch official PBs with your WCA ID to see this",
 pbNoAvg: "No PB average on record", pbNoSingle: "No PB single on record",
@@ -1306,7 +1272,7 @@ return false;
 }
 $("pbFetchBtn").addEventListener("click", function(){ fetchPb(false);});
 $("wcaIdInput").addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); fetchPb(false);}});
-$("wcaIdInput").addEventListener("input", function(){ updateCorrToggleUI(); updateCorrStatus();});
+$("wcaIdInput").addEventListener("input", function(){ corrFlash = null; updateCorrToggleUI(); updateCorrStatus();});
 $("wcaIdInput").addEventListener("change", function(){ updateCorrToggleUI(); updateCorrStatus();});
 
 /* ================= 本番力スコア（PB or Fluke? 方式） ================= */
@@ -1416,7 +1382,7 @@ if (all.length){ var s2 = 0; all.forEach(function(v){ s2 += v;}); overall = s2 /
 return { events: events, overall: overall, totalCells: all.length};
 }
 function computeFlukeScores(id){
-showMsg($("corrMsg"), t("corrComputing"), "info");
+setCorrFlash(t("corrComputing"), "info");
 return fetch("https://www.worldcubeassociation.org/api/v0/persons/" + encodeURIComponent(id) + "/results")
 .then(function(r){
 if (r.status === 404) throw new Error("notfound");
@@ -1450,6 +1416,11 @@ var CORR_SHIFT_COEF = 0.25;
 var CORR_SPREAD_COEF = 0.15;
 var corrOn = false;
 var corrBusy = false; /* スコア計算中はボタンを一時的に無効化する */
+var corrFlash = null; /* {text, kind, on} 補正バーの固定高さステータス領域に出す一時メッセージ。別要素を挿入してレイアウトを動かさない */
+function setCorrFlash(text, kind){
+corrFlash = { text: text, kind: kind || "info", on: corrOn };
+updateCorrStatus();
+}
 function resolveAutoScore(eventId){
 if (!flukeData ||!flukeData.events) return { score: null, origin: "none"};
 if (eventId && flukeData.events[eventId] && typeof flukeData.events[eventId].score === "number"){
@@ -1514,31 +1485,39 @@ var id = $("wcaIdInput").value.trim();
 btn.disabled = corrBusy ||!id;
 btn.classList.toggle("on", corrOn);
 btn.textContent = corrOn? t("corrToggleOn"): t("corrToggleOff");
+/* 補正ONの間は body に印を付け、補正対象の数値をアクセント色（オレンジ）で表示する */
+document.body.classList.toggle("corr-on", corrOn);
 }
 function updateCorrStatus(){
 /* 状態表示の更新箇所では必ずボタンの有効/無効も欄の内容に同期させる（入力イベント待ちにしない） */
 updateCorrToggleUI();
 var el = $("corrStatus");
 var id = currentWcaId();
+/* 一時メッセージは固定高さのステータス領域の中に出す（ON/OFF状態が同じ間だけ有効） */
+if (corrFlash && corrFlash.on === corrOn){
+el.className = "corr-status " + (corrFlash.kind === "err"? "err": corrFlash.kind === "ok"? "ok": "plain");
+el.textContent = corrFlash.text;
+return;
+}
 if (corrOn){
 var evId = selectedEventId;
 var pool = evId? getEventPool(evId): [];
 var corr = getCorrection(pool.length? pool: null, evId);
-el.className = "corr-status show";
+el.className = "corr-status";
 el.textContent = t("corrStatusOn", { detail: corrSummaryText(corr) }) + (flukeData && flukeData.wcaId? " (WCA ID: " + flukeData.wcaId + ")": "");
 } else if (!id){
-el.className = "corr-status show plain";
+el.className = "corr-status plain";
 el.textContent = t("corrStatusNeedId");
 } else {
-el.className = "corr-status show plain";
+el.className = "corr-status plain";
 el.textContent = t("corrStatusOff");
 }
 }
 $("corrToggleBtn").addEventListener("click", function(){
+corrFlash = null;
 if (corrOn){
 corrOn = false;
 saveCorrection();
-hideMsg($("corrMsg"));
 updateCorrToggleUI();
 updateCorrStatus();
 if (currentComp) renderOverview();
@@ -1547,11 +1526,11 @@ return;
 var id = $("wcaIdInput").value.trim().toUpperCase().replace(/\s+/g, "");
 $("wcaIdInput").value = id;
 if (!/^\d{4}[A-Z]+\d{2}$/.test(id)){
-showMsg($("corrMsg"), t("corrBadId"), "err");
+setCorrFlash(t("corrBadId"), "err");
 return;
 }
 if (!csTimerData){
-showMsg($("corrMsg"), t("corrNoFile"), "err");
+setCorrFlash(t("corrNoFile"), "err");
 $("sec-input").scrollIntoView({ behavior: "smooth", block: "start"});
 return;
 }
@@ -1567,20 +1546,19 @@ jobs.push(computeFlukeScores(id));
 if (pbFetchedForId!== id) jobs.push(fetchPb(true));
 Promise.all(jobs).then(function(res){
 var out = res[0];
-hideMsg($("corrMsg"));
 if (!out.cached &&!out.totalCells){
-showMsg($("corrMsg"), t("corrNoCells"), "info");
+setCorrFlash(t("corrNoCells"), "info");
 return;
 }
 corrOn = true;
 try{ localStorage.setItem(WCAID_KEY, id);}catch(e){}
 saveCorrection();
-showMsg($("corrMsg"), t("corrDone", { n: out.totalCells, s: flukeData && flukeData.overall!== null && flukeData.overall!== undefined? fmtScore(flukeData.overall): "—" }), "ok");
+setCorrFlash(t("corrDone", { n: out.totalCells, s: flukeData && flukeData.overall!== null && flukeData.overall!== undefined? fmtScore(flukeData.overall): "—" }), "ok");
 updateCorrToggleUI();
 updateCorrStatus();
 if (currentComp) renderOverview();
 }).catch(function(){
-showMsg($("corrMsg"), t("corrFetchFail"), "err");
+setCorrFlash(t("corrFetchFail"), "err");
 }).then(function(){
 corrBusy = false;
 updateCorrToggleUI();
@@ -1728,12 +1706,17 @@ $("compIdInput").addEventListener("keydown", function(e){ if (e.key === "Enter")
 var currentComp = null; /* {id, name, meta} */
 var currentWcifEvents = []; /* [{eventId, rounds:[{format, cutoff, advancementCondition}]}] 第1ラウンド基準で一覧を作る */
 var currentSeeding = {}; /* {eventId: [{name, wcaId, avgCs, singleCs}]} */
+var currentAcceptedIds = {}; /* accepted な登録者の WCA ID（大文字）→ true。順位が出ない理由の切り分けに使う */
+var currentSeedingHasData = false; /* WCIFに accepted な登録者が1人でもいるか（いなければ「順位データなし」） */
 var selectedEventId = null;
 function buildSeeding(wcif){
 var out = {};
 var persons = (Array.isArray(wcif.persons)? wcif.persons: []).filter(function(p){
 return p && p.registration && p.registration.status === "accepted";
 });
+currentAcceptedIds = {};
+persons.forEach(function(p){ if (p.wcaId) currentAcceptedIds[String(p.wcaId).toUpperCase()] = true;});
+currentSeedingHasData = persons.length > 0;
 (Array.isArray(wcif.events)? wcif.events: []).forEach(function(ev){
 var list = [];
 persons.forEach(function(p){
@@ -1820,7 +1803,7 @@ hasPool: hasPool, poolCount: pool.length,
 expSingle: { value: null, blocks: 0 }, expAvg: { value: null, count: 0 },
 cutoff: null, cutoffProb: null, cutoffEv: null,
 pb: null, pbRes: null,
-rank: null, rankTotal: 0, borderAvgCs: null, mySeed: null
+rank: null, rankTotal: 0, rankState: "noid", borderAvgCs: null, mySeed: null
 };
 if (hasPool){
 out.expSingle = expectedSingle(effPool, attemptsForFormat(r1.format));
@@ -1853,6 +1836,8 @@ for (var i = 0; i < list.length; i++){
 if (list[i].wcaId && String(list[i].wcaId).toUpperCase() === me){ out.rank = i + 1; out.mySeed = list[i]; break;}
 }
 }
+/* 予想順位が出ない理由の切り分け（「—」で済ませない） */
+out.rankState = !me? "noid": (!currentSeedingHasData? "nodata": (out.rank? "rank": (currentAcceptedIds[me]? "nopb": "notreg")));
 var adv = r1.advancementCondition;
 if (adv && adv.type === "ranking" && typeof adv.level === "number" && list.length){
 var br = Math.min(adv.level, list.length);
@@ -1905,74 +1890,137 @@ selectedEventId = currentWcifEvents[0].eventId;
 currentWcifEvents.forEach(function(ev){
 var s = summarizeEvent(ev);
 lastSummaries[ev.eventId] = s;
-var tr = document.createElement("tr");
-if (ev.eventId === selectedEventId) tr.className = "selected";
-tr.setAttribute("data-event", ev.eventId);
-tr.setAttribute("tabindex", "0");
-function td(content, cls){
-var c = document.createElement("td");
-if (cls) c.className = cls;
-if (typeof content === "string") c.textContent = content;
-return c;
+var blk = document.createElement("div");
+blk.className = "ev-block" + (ev.eventId === selectedEventId? " selected": "");
+blk.setAttribute("data-event", ev.eventId);
+blk.setAttribute("tabindex", "0");
+blk.setAttribute("role", "button");
+/* ブロック内の部品 */
+function brow(kLabel, cells){
+var r = document.createElement("div");
+r.className = "ev-row";
+var k = document.createElement("span");
+k.className = "ev-k";
+k.textContent = kLabel;
+r.appendChild(k);
+cells.forEach(function(c, i){
+if (i > 0){
+var sep = document.createElement("span");
+sep.className = "ev-sep";
+sep.textContent = "/";
+r.appendChild(sep);
 }
-function tdRich(mainText, subText, cls){
-var c = document.createElement("td");
-if (cls) c.className = cls;
-c.textContent = mainText;
-if (subText){
-var sp = document.createElement("span");
-sp.className = "sub";
-sp.textContent = subText;
-c.appendChild(sp);
+r.appendChild(c);
+});
+return r;
 }
-return c;
+function vPair(subLabel, valText, isCorr){
+var v = document.createElement("span");
+v.className = "ev-v";
+var sub = document.createElement("span");
+sub.className = "ev-sub";
+sub.textContent = subLabel;
+v.appendChild(sub);
+var b = document.createElement("b");
+if (isCorr) b.className = "cv";
+b.textContent = valText;
+v.appendChild(b);
+return v;
 }
-/* 種目 */
-var evTd = td("", "");
-var evName = document.createElement("span");
-evName.className = "ev-name";
-evName.textContent = eventName(ev.eventId);
-evTd.appendChild(evName);
-tr.appendChild(evTd);
-if (!s.hasPool){
-tr.appendChild(td(t("insufficient"), "insufficient"));
-tr.appendChild(td("—", "num"));
-tr.appendChild(tdRich(s.cutoff? fmtTime(s.cutoff.sec): t("cutoffNone"), s.cutoff? t("cutoffFirst", { n: s.cutoff.n }): "", "num"));
-tr.appendChild(td("—", "num"));
-tr.appendChild(td(s.pb? t("insufficient"): t("pbNotFetched"), "insufficient"));
+function vText(text, bold){
+var v = document.createElement("span");
+v.className = "ev-v";
+if (bold){
+var b = document.createElement("b");
+b.textContent = text;
+v.appendChild(b);
+} else v.textContent = text;
+return v;
+}
+function vNote(text){
+var v = document.createElement("span");
+v.className = "ev-note";
+v.textContent = text;
+return v;
+}
+/* 見出し行：種目名 ＋ 第1ラウンドの形式 */
+var head = document.createElement("div");
+head.className = "ev-head";
+var evNameEl = document.createElement("span");
+evNameEl.className = "ev-name";
+evNameEl.textContent = eventName(ev.eventId);
+head.appendChild(evNameEl);
+var fmtEl = document.createElement("span");
+fmtEl.className = "ev-fmt";
+fmtEl.textContent = t("detailRound") + " (" + (FORMAT_NAMES[s.round1.format] || s.round1.format || "") + ")";
+head.appendChild(fmtEl);
+blk.appendChild(head);
+/* 期待 行 */
+if (s.hasPool){
+blk.appendChild(brow(t("blkExpected"), [
+vPair(t("blkSingle"), s.expSingle.value!== null? fmtTime(s.expSingle.value): "—", true),
+vPair(t("blkAvg"), s.expAvg.value!== null? fmtTime(s.expAvg.value): "—", true)
+]));
 } else {
-tr.appendChild(td(s.expSingle.value!== null? fmtTime(s.expSingle.value): "—", "num"));
-tr.appendChild(td(s.expAvg.value!== null? fmtTime(s.expAvg.value): "—", "num"));
+blk.appendChild(brow(t("blkExpected"), [vNote(t("insufficient"))]));
+}
+/* PB 行（公式PBそのものは補正対象ではないので通常色） */
+var pbMissing = pbFetchedForId? t("pbNone"): t("pbNotFetched");
+if (!s.pb){
+blk.appendChild(brow(t("blkPb"), [vNote(pbMissing)]));
+} else {
+blk.appendChild(brow(t("blkPb"), [
+s.pb.singleCs? vPair(t("blkSingle"), fmtCs(s.pb.singleCs), false): vNote(t("pbNoSingle")),
+s.pb.avgCs? vPair(t("blkAvg"), fmtCs(s.pb.avgCs), false): vNote(t("pbNoAvg"))
+]));
+}
+/* PB更新確率 行（単発・平均それぞれ） */
+if (!s.pb){
+blk.appendChild(brow(t("blkPbProb"), [vNote(pbMissing)]));
+} else if (!s.hasPool){
+blk.appendChild(brow(t("blkPbProb"), [vNote(t("insufficient"))]));
+} else {
+function pbProbCell(isSingle){
+var prob = isSingle? (s.pbRes? s.pbRes.singleProb: null): (s.pbRes? s.pbRes.avgProb: null);
+var hasRec = isSingle?!!s.pb.singleCs:!!s.pb.avgCs;
+if (!hasRec) return vNote(isSingle? t("pbNoSingle"): t("pbNoAvg"));
+if (prob === null || prob === undefined) return vNote(t("insufficient"));
+return vPair(isSingle? t("blkSingle"): t("blkAvg"), pctText(prob), true);
+}
+blk.appendChild(brow(t("blkPbProb"), [pbProbCell(true), pbProbCell(false)]));
+}
+/* カットオフ 行（タイムは独立列にせず、この行の中に置く） */
 if (s.cutoff){
-tr.appendChild(tdRich(fmtTime(s.cutoff.sec), t("cutoffFirst", { n: s.cutoff.n }), "num"));
-tr.appendChild(td(pctText(s.cutoffProb) || "—", "prob"));
+var cutCells = [vText(fmtTime(s.cutoff.sec) + "（" + t("cutoffFirst", { n: s.cutoff.n }) + "）", true)];
+if (s.hasPool && s.cutoffProb!== null && s.cutoffProb!== undefined) cutCells.push(vPair(t("blkCutoffProb"), pctText(s.cutoffProb), true));
+else cutCells.push(vPair(t("blkCutoffProb"), "—", false));
+blk.appendChild(brow(t("blkCutoff"), cutCells));
 } else {
-tr.appendChild(td(t("cutoffNone"), "num"));
-tr.appendChild(td("—", "num"));
+blk.appendChild(brow(t("blkCutoff"), [vNote(t("cutoffNone"))]));
 }
-if (!s.pb) tr.appendChild(td(t("pbNotFetched"), "insufficient"));
-else if (s.pbRes && s.pbRes.avgProb!== null && s.pbRes.avgProb!== undefined) tr.appendChild(td(pctText(s.pbRes.avgProb), "prob"));
-else if (!s.pb.avgCs) tr.appendChild(td(t("pbNoAvg"), "insufficient"));
-else tr.appendChild(td(t("insufficient"), "insufficient"));
-}
-/* 予想順位 */
-if (!currentWcaId()) tr.appendChild(td(t("rankNoId"), "insufficient"));
-else if (s.rank) tr.appendChild(tdRich(t("rankOf", { r: s.rank, n: s.rankTotal }), s.borderAvgCs? t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) }): "", "num"));
-else if (s.rankTotal) tr.appendChild(td(t("rankNotReg"), "insufficient"));
-else tr.appendChild(td("—", "num"));
+/* 予想順位 行（出ない場合は理由を状態ごとに表示） */
+var rankCells;
+if (s.rankState === "rank"){
+rankCells = [vText(t("rankOf", { r: s.rank, n: s.rankTotal }), true)];
+if (s.borderAvgCs) rankCells.push(vNote(t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) })));
+} else if (s.rankState === "noid") rankCells = [vNote(t("rankNoId"))];
+else if (s.rankState === "nodata") rankCells = [vNote(t("rankNoData"))];
+else if (s.rankState === "nopb") rankCells = [vNote(t("rankNoPb"))];
+else rankCells = [vNote(t("rankNotReg"))];
+blk.appendChild(brow(t("blkRank"), rankCells));
 (function(eid){
-tr.addEventListener("click", function(){ selectEvent(eid);});
-tr.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); selectEvent(eid);}});
+blk.addEventListener("click", function(){ selectEvent(eid);});
+blk.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); selectEvent(eid);}});
 })(ev.eventId);
-body.appendChild(tr);
+body.appendChild(blk);
 });
 updateCorrStatus();
 renderDetail();
 }
 function selectEvent(eventId){
 selectedEventId = eventId;
-document.querySelectorAll("#overviewBody tr").forEach(function(tr){
-tr.classList.toggle("selected", tr.getAttribute("data-event") === eventId);
+document.querySelectorAll("#overviewBody .ev-block").forEach(function(b){
+b.classList.toggle("selected", b.getAttribute("data-event") === eventId);
 });
 updateCorrStatus();
 renderDetail();
@@ -1987,8 +2035,8 @@ canvas.width = Math.round(cssW * dpr);
 canvas.height = Math.round(cssH * dpr);
 var ctx = canvas.getContext("2d");
 ctx.scale(dpr, dpr);
-var axisColor = "#71879a";
-var gridColor = "rgba(128,150,168,.18)";
+var axisColor = "#64748b";
+var gridColor = "rgba(100,116,139,.22)";
 ctx.clearRect(0, 0, cssW, cssH);
 if (!metrics.length){
 ctx.fillStyle = axisColor; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
@@ -2023,7 +2071,7 @@ var x = plotL + plotW * b / bins;
 var w = Math.max(1, plotW / bins - 1.5);
 var h = plotH * counts[b] / maxCount;
 var binMid = min + binW * (b + 0.5);
-ctx.fillStyle = binMid <= mainTarget? "#34d399": "#5b7183";
+ctx.fillStyle = binMid <= mainTarget? "#059669": "#5b7183";
 ctx.fillRect(x, plotB - h, w, h);
 }
 lines.forEach(function(l, li){
@@ -2084,13 +2132,20 @@ s.cutoffProb,
 /* 予想順位ボックス */
 var rankBox = $("rankBox");
 $("rankLabel").textContent = t("rankLabel");
-if (s.rank){
 rankBox.style.display = "block";
+if (s.rank){
+$("rankValue").style.fontSize = "clamp(30px,8vw,44px)";
 $("rankValue").textContent = t("rankOf", { r: s.rank, n: s.rankTotal });
 $("rankSub").textContent = (s.mySeed? t("seedMyPbAvg") + (s.mySeed.avgCs? fmtCs(s.mySeed.avgCs): t("seedNoRecord")): "") +
 (s.borderAvgCs? " · " + t("borderSub", { r: s.borderRank, t: fmtCs(s.borderAvgCs) }): "");
 } else {
-rankBox.style.display = "none";
+/* 順位が付かない場合も理由を状態ごとに表示する（ボックス自体は隠さない） */
+$("rankValue").style.fontSize = "clamp(16px,4.6vw,21px)";
+$("rankValue").textContent =
+s.rankState === "noid"? t("rankNoId"):
+s.rankState === "nodata"? t("rankNoData"):
+s.rankState === "nopb"? t("rankNoPb"): t("rankNotReg");
+$("rankSub").textContent = s.rankState === "notreg" && currentWcaId()? t("seedNotFound", { id: currentWcaId() }): "";
 }
 /* 期待値グリッド */
 $("expSingleVal").textContent = s.hasPool && s.expSingle.value!== null? fmtTime(s.expSingle.value): "—";
@@ -2126,8 +2181,8 @@ histArea.style.display = "block";
 var singleTimes = [];
 s.effPool.forEach(function(x){ if (!x.dnf) singleTimes.push(x.time);});
 var singleLines = [];
-if (s.cutoff) singleLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#ffb020" });
-if (s.pb && s.pb.singleCs) singleLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#2dd4bf" });
+if (s.cutoff) singleLines.push({ value: s.cutoff.sec, label: (lang === "ja"? "カットオフ ": "Cutoff ") + fmtTime(s.cutoff.sec), color: "#d97706" });
+if (s.pb && s.pb.singleCs) singleLines.push({ value: s.pb.singleCs / 100, label: "PB " + fmtTime(s.pb.singleCs / 100), color: "#0d9488" });
 $("histSingleCap").textContent = t("histSingleCap");
 drawHistogram($("histSingle"), singleTimes, singleLines);
 var ss = singleStats(s.effPool, s.cutoff? s.cutoff.sec: (s.pb && s.pb.singleCs? s.pb.singleCs / 100: 0), false);
@@ -2136,7 +2191,7 @@ var avgSize = fmtAvg === "mo3"? 3: 5;
 var as = avgStats(s.effPool, avgSize, 0, false);
 $("histAvgCap").textContent = t("histAvgCap", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
 var avgLines = [];
-if (s.pb && s.pb.avgCs) avgLines.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#2dd4bf" });
+if (s.pb && s.pb.avgCs) avgLines.push({ value: s.pb.avgCs / 100, label: "PB" + (fmtAvg === "mo3"? "Mo3 ": " ") + fmtTime(s.pb.avgCs / 100), color: "#0d9488" });
 drawHistogram($("histAvg"), as.metrics, avgLines);
 $("dnfShareNoteAvg").textContent = as.dnfWindows > 0? t("dnfNoteAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5", n: as.total, d: as.dnfWindows, p: (as.total? as.dnfWindows / as.total * 100: 0).toFixed(1) }): t("dnfNoneAvg", { f: fmtAvg === "mo3"? "Mo3": "Ao5" });
 }
@@ -2193,6 +2248,8 @@ var b = document.createElement("b");
 b.textContent = t("rankOf", { r: s.rank, n: list.length });
 myLine.appendChild(b);
 myLine.appendChild(document.createTextNode(" · " + t("seedMyPbAvg") + (s.mySeed && s.mySeed.avgCs? fmtCs(s.mySeed.avgCs): t("seedNoRecord"))));
+} else if (s.rankState === "nopb"){
+myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("rankNoPb");
 } else {
 myLine.textContent = t("seedTitle") + " — " + t("seedPeople", { n: list.length }) + " · " + t("seedNotFound", { id: me });
 }
