@@ -71,10 +71,10 @@ padding:18px 16px 20px;
 margin-top:18px;
 }
 section.card > h2{
-font-size:18px; margin:0 0 4px; font-weight:800; display:flex; align-items:center; gap:9px;
+font-size:21px; margin:0 0 4px; font-weight:800; display:flex; align-items:center; gap:9px;
 }
 section.card > h2 .step{
-flex:0 0 auto; width:26px; height:26px; border-radius:8px;
+flex:0 0 auto; width:30px; height:30px; border-radius:8px;
 background:var(--accent); color:var(--accent-ink);
 display:inline-flex; align-items:center; justify-content:center;
 font-size:14px; font-weight:800;
@@ -227,6 +227,28 @@ table.sens tr.cur td{ background:rgba(255,176,32,.07);}
 .corr-note{ margin-top:10px; font-size:13.5px; font-weight:700; background:rgba(255,176,32,.10); border:1px solid rgba(255,176,32,.45); color:#fde68a; border-radius:10px; padding:10px 13px; display:none;}
 .corr-note.show{ display:block;}
 
+
+.goal-choices{ display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px;}
+@media (min-width:560px){.goal-choices{ grid-template-columns:repeat(3,1fr);}}
+.goal-choice{
+border:1.5px solid var(--line); background:var(--bg2); color:var(--muted);
+border-radius:12px; padding:14px 10px; cursor:pointer; font-weight:800; font-size:16px;
+min-height:56px; line-height:1.35;
+}
+.goal-choice small{ display:block; font-size:12px; font-weight:600; margin-top:2px;}
+.goal-choice[aria-selected="true"]{ background:rgba(255,176,32,.10); color:var(--text); border-color:var(--accent);}
+.goalpane{ display:none;}
+.goalpane.active{ display:block;}
+details.adv{
+border:1px solid var(--line-soft); border-radius:12px; background:var(--bg2);
+padding:4px 14px 14px; margin-top:16px;
+}
+details.adv > summary{
+cursor:pointer; font-weight:800; font-size:14.5px; min-height:2.75rem;
+display:flex; align-items:center; color:var(--text);
+}
+details.adv .corr-panel, details.adv .pb-panel{ margin-top:10px;}
+section.card{ scroll-margin-top:10px;}
 footer{ margin-top:26px; color:var(--muted2); font-size:12.5px; line-height:1.8;}
 footer h3{ color:var(--muted); font-size:13px; margin:0 0 4px;}
 footer p{ margin:0 0 8px;}
@@ -239,18 +261,18 @@ footer p{ margin:0 0 8px;}
 <div class="trial-badge">試験中ページ</div>
 <h1>Cutoff <span class="accent">Chance</span></h1>
 <p class="trial-note">このページは試験中です。内容は予告なく変わることがあります。</p>
-<p class="lead">自分の練習記録のばらつきから、WCA大会のカットオフ突破や目標平均の達成確率をモンテカルロ（ブートストラップ）で推定するツールです。大会前の目標設定にどうぞ。</p>
+<p class="lead">練習記録のばらつきから、大会のカットオフ突破や目標達成の確率を計算するツールです。</p>
 <div class="how">
 <span><b>1</b> 記録を入れる</span>
-<span><b>2</b> 大会のカットオフを取る（任意）</span>
-<span><b>3</b> 確率を計算する</span>
+<span><b>2</b> 目標を選ぶ</span>
+<span><b>3</b> 計算する</span>
 </div>
 </header>
 
 <!-- ============ 1. 記録入力 ============ -->
 <section class="card" id="sec-input">
 <h2><span class="step">1</span>自分の記録を入れる</h2>
-<p class="desc">csTimerのエクスポート、タイムの貼り付け、サンプルデータの3通りに対応しています。計算はすべてこのブラウザの中で行われ、記録が外部に送信されることはありません。</p>
+<p class="desc">ファイル・貼り付け・サンプルのどれか1つでOKです。</p>
 
 <div class="tabs" role="tablist" aria-label="入力方法">
 <button type="button" role="tab" data-tab="file" aria-selected="true">csTimerファイル</button>
@@ -319,10 +341,17 @@ footer p{ margin:0 0 8px;}
 </section>
 
 <!-- ============ 2. 大会 ============ -->
-<section class="card" id="sec-comp">
-<h2><span class="step">2</span>大会からカットオフを取る</h2>
-<p class="desc">WCA公式サイトの公開APIから、これから開催される大会のカットオフ・制限時間・進出条件を取得します（ログイン不要）。手入力だけでも計算できます。</p>
+<section class="card" id="sec-goal">
+<h2><span class="step">2</span>目標を選ぶ</h2>
+<p class="desc">決め方は1つだけ選んでください。あとから切り替えられます。</p>
 
+<div class="goal-choices" role="tablist" aria-label="目標の決め方">
+<button type="button" class="goal-choice" role="tab" data-goal="comp" aria-selected="false">大会のカットオフ<small>WCA大会を検索して選ぶ</small></button>
+<button type="button" class="goal-choice" role="tab" data-goal="pb" aria-selected="false">自分のPB更新<small>WCA IDで公式PBを取り込む</small></button>
+<button type="button" class="goal-choice" role="tab" data-goal="direct" aria-selected="true">タイムを直接指定<small>目標タイムを自分で入れる</small></button>
+</div>
+
+<div class="goalpane" id="goal-comp">
 <div class="row">
 <div class="grow">
 <label class="field" for="compSearch" style="margin-top:0">大会名で検索</label>
@@ -354,12 +383,13 @@ footer p{ margin:0 0 8px;}
 <div class="msg" id="compMsg" role="status"></div>
 <div class="comp-list" id="compList"></div>
 
-<div style="margin-top:18px; border-top:1px solid var(--line-soft); padding-top:12px">
-<h3 style="margin:0 0 2px; font-size:15px">★ お気に入り大会</h3>
-<p class="hint" style="margin-top:2px">WCAサイトのブックマークはアカウント内だけの情報で、外部ツールからは読み取れません。その代わり、このツール内で ☆ を付けた大会をこの端末に保存できます（localStorage使用）。</p>
+<details class="adv" id="compFavDetails"><summary>お気に入り大会</summary>
+<div style="margin-top:6px">
+<p class="hint" style="margin-top:2px">☆を付けた大会をこの端末にだけ保存します。</p>
 <div class="fav-list" id="favList"></div>
 <p class="empty-note" id="favEmpty">まだお気に入りはありません。検索結果や読み込んだ大会の ☆ を押すとここに追加されます。</p>
 </div>
+</details>
 
 <div class="comp-head" id="compDetail" style="display:none">
 <h3 id="compDetailName"></h3>
@@ -379,18 +409,14 @@ footer p{ margin:0 0 8px;}
 <tbody id="roundsBody"></tbody>
 </table>
 </div>
-<p class="hint">「このカットオフを使う」を押すと、下のシミュレーションの目標タイムと方式に自動で入ります。進出条件が順位・割合のものは、他の参加者の記録が必要なため確率には変換できません（表示のみ）。</p>
+<p class="hint">「このカットオフを使う」を押すと、その目標がステップ3で計算できるようになります。順位・割合の進出条件は確率にできないため表示のみです。</p>
 </div>
-</section>
+</div>
 
-<!-- ============ 3. シミュレーション ============ -->
-<section class="card" id="sec-sim">
-<h2><span class="step">3</span>目標とシミュレーション</h2>
-<p class="desc">自分の記録プールからランダムに引き直すブートストラップ法で10,000回試行し、目標を達成する割合を確率として表示します。公式PBを設定すると、PB更新確率もあわせて計算します。</p>
-
+<div class="goalpane" id="goal-pb">
 <div class="pb-panel" id="pbPanel">
-<h3>公式PBから PB更新確率を出す</h3>
-<p class="hint" style="margin-top:2px">WCA IDを入れると、WCA公開APIから公式PB（単発・平均）を取得します。種目を選ぶと、そのPBを下回る確率（単発は5試技中1回でも更新／平均はAo5、Mo3種目はMo3で更新）を、カットオフ確率と並べて表示します。同タイムは更新に含みません。WCA IDは入力した場合のみこの端末のlocalStorageに保存します。</p>
+<h3 style="margin-top:0">公式PBを取り込む</h3>
+<p class="hint" style="margin-top:2px">WCA IDを入れると公式PBを取り込み、PBを更新できる確率も計算します。</p>
 <div class="row">
 <div class="grow">
 <label class="field" for="wcaIdInput" style="margin-top:0">WCA ID</label>
@@ -416,7 +442,9 @@ footer p{ margin:0 0 8px;}
 </div>
 </div>
 </div>
+</div>
 
+<div class="goalpane active" id="goal-direct">
 <div class="sim-grid">
 <div>
 <label class="field" for="targetInput" style="margin-top:0">目標タイム（秒 または m:ss）</label>
@@ -444,13 +472,23 @@ footer p{ margin:0 0 8px;}
 <input type="text" id="eventLabelInput" placeholder="例）3x3x3" />
 </div>
 </div>
+<p class="hint">大会やPBから選んだ目標も、ここに反映されます。</p>
+</div>
+</section>
 
+<!-- ============ 3. シミュレーション ============ -->
+<section class="card" id="sec-sim">
+<h2><span class="step">3</span>計算する</h2>
+<p class="desc">ボタンを押すと、目標を達成できる確率が出ます。</p>
+
+<details class="adv" id="advancedDetails">
+<summary>詳細設定・お気に入り</summary>
 <div class="corr-panel off" id="corrPanel">
 <div class="corr-head">
 <h3>本番強さ補正</h3>
 <label class="corr-toggle" for="corrToggle"><input type="checkbox" id="corrToggle" /> 補正する（ON）</label>
 </div>
-<p class="hint" style="margin-top:2px">OFF（デフォルト）では練習記録の分布をそのまま使います。ONにすると、本番での傾向に合わせて分布をずらしてから計算します。カットオフ確率・PB更新確率の両方に同じ補正がかかります。設定はこの端末のlocalStorageにだけ保存されます。</p>
+<p class="hint" style="margin-top:2px">ONにすると、本番での傾向に合わせて記録の分布をずらして計算します。</p>
 <div class="row">
 <div class="grow">
 <label class="field" for="corrScore" style="margin-top:0">「PB or Fluke?」のスコア（任意）</label>
@@ -471,16 +509,9 @@ footer p{ margin:0 0 8px;}
 </div>
 <div class="corr-preview" id="corrPreview"></div>
 </div>
-
-<div class="run-row">
-<button type="button" class="btn primary" id="runBtn" style="padding:11px 26px; font-size:15px">確率を計算する（10,000回試行）</button>
-<span class="note" id="runNote">まずステップ1で記録を入れてください。</span>
-</div>
-<div class="msg" id="simMsg" role="status"></div>
-
-<div style="margin-top:18px; border-top:1px solid var(--line-soft); padding-top:12px">
+<div style="margin-top:16px">
 <h3 style="margin:0 0 2px; font-size:15px">★ 目標のお気に入り</h3>
-<p class="hint" style="margin-top:2px">いま設定中の「目標タイム ＋ 判定方式（カットオフの場合は試技数）」を1セットとして、ラベルを付けてこの端末に保存できます（localStorage使用）。大会のお気に入りとは別の、目標専用のお気に入りです。</p>
+<p class="hint" style="margin-top:2px">よく使う目標をこの端末に保存して、ワンタップで呼び出せます。</p>
 <div class="row">
 <div class="grow">
 <label class="field" for="targetFavLabel" style="margin-top:0">ラベル（任意）</label>
@@ -493,6 +524,13 @@ footer p{ margin:0 0 8px;}
 <div class="fav-list" id="targetFavList"></div>
 <p class="empty-note" id="targetFavEmpty">まだ目標のお気に入りはありません。上の「この目標を保存」から追加できます。</p>
 </div>
+</details>
+
+<div class="run-row">
+<button type="button" class="btn primary" id="runBtn" style="padding:11px 26px; font-size:15px">確率を計算する</button>
+<span class="note" id="runNote">まずステップ1で記録を入れてください。</span>
+</div>
+<div class="msg" id="simMsg" role="status"></div>
 
 <div class="result" id="resultBlock">
 <div class="bigpct">
@@ -528,11 +566,13 @@ footer p{ margin:0 0 8px;}
 <span id="dnfShareNote"></span>
 </div>
 
-<h3 style="margin:20px 0 0; font-size:15px">感度分析 — もし全体が速くなったら</h3>
+<details class="adv"><summary>詳細：感度分析（速くなったらどうなるか）</summary>
+<h3 style="margin:8px 0 0; font-size:15px">感度分析 — もし全体が速くなったら</h3>
 <table class="sens">
 <thead><tr><th>記録プールの補正</th><th>達成確率</th><th>変化</th></tr></thead>
 <tbody id="sensBody"></tbody>
 </table>
+</details>
 
 <div class="copy-row">
 <button type="button" class="btn" id="copyBtn">結果テキストをコピー</button>
@@ -1098,6 +1138,7 @@ $("cutoffNSelect").value = String(clamp(cutoffN, 1, 3));
 if (evName) $("eventLabelInput").value = evName;
 syncCutoffNVisibility();
 showMsg($("simMsg"), "目標を「" + fmtTime(sec) + "」／方式「" + modeLabel(mode, cutoffN) + "」にセットしました。ステップ3のボタンで計算できます。", "ok");
+if (typeof switchGoal === "function") switchGoal("direct");
 $("sec-sim").scrollIntoView({ behavior: "smooth", block: "start"});
 }
 function modeLabel(mode, n){
@@ -1626,7 +1667,7 @@ $("copyFallback").style.display = "none";
 $("copyNote").textContent = "Xなどへの投稿用に短い要約をコピーします。";
 $("resultBlock").scrollIntoView({ behavior: "smooth", block: "start"});
 } finally {
-btn.disabled = false; btn.textContent = "確率を計算する（10,000回試行）";
+btn.disabled = false; btn.textContent = "確率を計算する";
 }
 }, 30);
 });
@@ -1720,6 +1761,7 @@ $("modeSelect").value = f.mode;
 if (f.mode === "cutoff" && f.cutoffN) $("cutoffNSelect").value = String(clamp(f.cutoffN, 1, 3));
 syncCutoffNVisibility();
 showMsg($("simMsg"), "お気に入りの目標「" + (f.label || targetFavSummary(f)) + "」をセットしました。そのまま計算できます。", "ok");
+if (typeof switchGoal === "function") switchGoal("direct");
 $("targetInput").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 var del = document.createElement("button");
@@ -1770,6 +1812,21 @@ if (lastResult && $("resultBlock").classList.contains("show")){
 /* 再計算はせず、直近の指標が必要なので再シミュレーションは行わない。
 ヒストグラムは次回計算時に現在の幅で描き直される。 */
 }
+});
+</script>
+
+<script>
+"use strict";
+function switchGoal(g){
+document.querySelectorAll(".goal-choice").forEach(function(b){
+b.setAttribute("aria-selected", b.getAttribute("data-goal") === g ? "true" : "false");
+});
+document.querySelectorAll(".goalpane").forEach(function(p){ p.classList.remove("active");});
+var pane = document.getElementById("goal-" + g);
+if (pane) pane.classList.add("active");
+}
+document.querySelectorAll(".goal-choice").forEach(function(b){
+b.addEventListener("click", function(){ switchGoal(b.getAttribute("data-goal"));});
 });
 </script>
 </body>
