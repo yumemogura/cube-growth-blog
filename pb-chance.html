@@ -135,6 +135,12 @@ input[type="file"]{ max-width:100%; color:var(--muted);}
 .msg.ok{ background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.45); color:#a7f3d0;}
 .msg.err{ background:rgba(248,113,113,.10); border:1px solid rgba(248,113,113,.45); color:#fecaca;}
 .msg.info{ background:rgba(45,212,191,.08); border:1px solid rgba(45,212,191,.35); color:#99f6e4;}
+#inputMsg{ background:none; border:none; padding:0; margin-top:8px; font-size:12.5px; color:var(--muted);}
+#inputMsg.msg.ok{ background:none; border:none; color:#6ee7b7;}
+#inputMsg.msg.err{ background:none; border:none; color:#fca5a5;}
+#inputMsg.msg.info{ background:none; border:none; color:var(--muted);}
+.run-recent{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); font-weight:700;}
+.run-recent select{ width:auto; min-width:132px; font-size:13.5px; padding:7px 9px; min-height:2.25rem;}
 
 .stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px;}
 @media (min-width:560px){.stats{ grid-template-columns:repeat(5,1fr);}}
@@ -321,7 +327,6 @@ footer p{ margin:0 0 8px;}
 <div id="sessionRow" style="display:none">
 <label class="field" for="sessionSelect">セッション</label>
 <select id="sessionSelect"></select>
-<p class="hint">セッションを切り替えると、そのセッションの記録が読み込まれます。</p>
 </div>
 </div>
 
@@ -341,34 +346,13 @@ footer p{ margin:0 0 8px;}
 
 <div class="msg" id="inputMsg" role="status"></div>
 
-<div id="statsBlock" style="display:none">
-<div class="row" style="margin-top:14px">
-<div class="grow">
-<label class="field" for="recentSelect" style="margin-top:0">使う記録</label>
-<select id="recentSelect">
-<option value="50">直近 50 ソルブ</option>
-<option value="100" selected>直近 100 ソルブ</option>
-<option value="200">直近 200 ソルブ</option>
-<option value="all">すべて</option>
-</select>
-</div>
-<p class="hint grow" style="margin:0; align-self:flex-end; padding-bottom:10px" id="poolNote"></p>
-</div>
-<div class="stats">
-<div class="stat"><div class="k">ソルブ数</div><div class="v" id="stCount">–</div></div>
-<div class="stat"><div class="k">平均</div><div class="v" id="stMean">–</div></div>
-<div class="stat"><div class="k">標準偏差</div><div class="v" id="stSd">–</div></div>
-<div class="stat"><div class="k">ベスト</div><div class="v" id="stBest">–</div></div>
-<div class="stat"><div class="k">DNF率</div><div class="v" id="stDnf">–</div></div>
-</div>
-</div>
-
 <div id="mappingBlock" style="display:none; margin-top:18px; border-top:1px solid var(--line-soft); padding-top:14px">
 <h3 style="margin:0 0 2px; font-size:15.5px">セッションと種目の対応づけ</h3>
 <p class="hint" style="margin-top:2px">「PB or Fluke?」と同じ対応表（csTimerのスクランブル種別コード → WCA種目）で自動判定しています。スクランブル未設定の session1 は 3x3x3 として扱います。同じ種目に複数のセッションが対応する場合は、その全セッションの記録を時刻順に合体したものを、その種目のプールとして使います（PB計算・大会の一括評価 共通）。判定が違うときは右の選択で付け替えたり「対象外」にしたりできます。</p>
 <div class="map-list" id="mappingList"></div>
 <p class="hint" id="mappingSummary" style="margin-top:10px"></p>
 </div>
+
 </section>
 
 <!-- ============ 2. 大会 ============ -->
@@ -443,7 +427,7 @@ footer p{ margin:0 0 8px;}
 <p class="hint">使うセッションは、ステップ1の「セッションと種目の対応づけ」で決まります。同じ種目に複数セッションが対応する場合は、全セッションの記録を時刻順に合体したプールで評価します。付け替えや「対象外」への変更はそちらで行ってください。順位・割合の進出条件は確率にできないため表示のみです。</p>
 <div class="batch-controls">
 <button type="button" class="btn primary" id="batchRunBtn">全種目を一括評価</button>
-<span class="batch-note">連携済みの全種目について、カットオフと進出条件（タイム条件のみ）の確率をまとめて計算します（各種目2,000回）。使う記録はステップ1の「使う記録」設定に従います。</span>
+<span class="batch-note">連携済みの全種目について、カットオフと進出条件（タイム条件のみ）の確率をまとめて計算します（各種目2,000回）。使う記録はステップ3の「使う記録」設定に従います。</span>
 </div>
 <div id="batchResult" aria-live="polite"></div>
 </div>
@@ -564,6 +548,15 @@ footer p{ margin:0 0 8px;}
 </details>
 
 <div class="run-row">
+<label class="run-recent" for="recentSelect">使う記録（今日から）
+<select id="recentSelect">
+<option value="7">直近 7 日間</option>
+<option value="14" selected>直近 14 日間</option>
+<option value="30">直近 30 日間</option>
+<option value="90">直近 90 日間</option>
+<option value="all">全期間</option>
+</select>
+</label>
 <button type="button" class="btn primary" id="runBtn" style="padding:11px 26px; font-size:15px">確率を計算する</button>
 <span class="note" id="runNote">まずステップ1で記録を入れてください。</span>
 </div>
@@ -691,38 +684,38 @@ function hideMsg(el){ el.className = "msg"; el.textContent = "";}
 var allSolves = [];
 var solveSourceLabel = "";
 
-function selectedSolves(){
+/* 「使う記録」の期間絞り込み：今日（利用日）を基準に N 日さかのぼる。
+今日を含めて N 日間とし、開始は「今日の0時 − (N−1)日」以降のソルブが対象。
+期間内が少なくても他の期間へは自動で広げない（記録不足として表示する）。
+タイムスタンプの無い記録（貼り付け入力など）は期間で落とさず全て使う。 */
+function periodDays(){
 var v = $("recentSelect").value;
-if (v === "all") return allSolves.slice();
-var n = parseInt(v, 10);
-return allSolves.slice(-n);
+return v === "all"? null: parseInt(v, 10);
+}
+function periodLabel(){
+var d = periodDays();
+return d === null? "全期間": "今日から" + d + "日間";
+}
+function filterByPeriod(solves){
+var d = periodDays();
+if (d === null) return solves.slice();
+var now = new Date();
+var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+var cutoffSec = Math.floor(startToday.getTime() / 1000) - (d - 1) * 86400;
+return solves.filter(function(s){
+if (typeof s.ts!== "number" ||!(s.ts > 0)) return true;
+var tsSec = s.ts > 1e11? s.ts / 1000: s.ts;
+return tsSec >= cutoffSec;
+});
+}
+function selectedSolves(){
+return filterByPeriod(allSolves);
 }
 
 function updateStats(){
-var block = $("statsBlock");
-if (!allSolves.length){ block.style.display = "none"; $("runNote").textContent = "まずステップ1で記録を入れてください。"; return;}
-block.style.display = "block";
+if (!allSolves.length){ $("runNote").textContent = "まずステップ1で記録を入れてください。"; return;}
 var pool = selectedSolves();
-var times = [];
-var dnf = 0;
-for (var i = 0; i < pool.length; i++){
-if (pool[i].dnf) dnf++; else times.push(pool[i].time);
-}
-var mean = NaN, sd = NaN, best = NaN;
-if (times.length){
-var sum = 0; for (var j = 0; j < times.length; j++) sum += times[j];
-mean = sum / times.length;
-var sq = 0; for (var k = 0; k < times.length; k++) sq += (times[k] - mean) * (times[k] - mean);
-sd = times.length > 1? Math.sqrt(sq / (times.length - 1)): 0;
-best = Math.min.apply(null, times);
-}
-$("stCount").innerHTML = pool.length + ' <small>件</small>';
-$("stMean").textContent = isFinite(mean)? fmtTime(mean): "–";
-$("stSd").textContent = isFinite(sd)? sd.toFixed(2) + "": "–";
-$("stBest").textContent = isFinite(best)? fmtTime(best): "–";
-$("stDnf").textContent = pool.length? (dnf / pool.length * 100).toFixed(1) + "%": "–";
-$("poolNote").textContent = "全体 " + allSolves.length + " 件中、直近 " + pool.length + " 件を計算に使います" + (solveSourceLabel? "（" + solveSourceLabel + "）": "") + "。";
-$("runNote").textContent = "記録 " + pool.length + " 件を使って計算します。";
+$("runNote").textContent = periodLabel() + "の記録 " + pool.length + " 件を使って計算します。";
 if (typeof updateCorrPreview === "function") updateCorrPreview();
 }
 
@@ -1051,7 +1044,7 @@ entries.push({ dnf: s.dnf, time: s.time, ts: typeof s.ts === "number"? s.ts: 0, 
 entries.sort(function(a, b){ return (a.ts - b.ts) || (a.ord - b.ord);});
 return entries.map(function(e){ return { dnf: e.dnf, time: e.time, ts: e.ts};});
 }
-/* 合体プールへ「使う記録」（直近N件）設定を適用したもの */
+/* 合体プールへ「使う記録」（期間）設定を適用したもの */
 function getEventPool(eventId){
 if (!csTimerData) return [];
 return recentPoolOf(getMergedSolvesForEvent(eventId));
@@ -1174,14 +1167,11 @@ return;
 }
 var merged = getMergedSolvesForEvent(selectedPb.eventId);
 var pool = recentPoolOf(merged);
-el.textContent = "使う記録プール： " + ks.map(function(k){ return csTimerData[k].name + "（" + csTimerData[k].solves.length + "件）";}).join(" ＋ ") + " ＝ 合体 " + merged.length + " 件中、直近 " + pool.length + " 件を使います。";
+el.textContent = "使う記録プール： " + ks.map(function(k){ return csTimerData[k].name + "（" + csTimerData[k].solves.length + "件）";}).join(" ＋ ") + " ＝ 合体 " + merged.length + " 件中、" + periodLabel() + "の " + pool.length + " 件を使います。";
 }
-/* セッションの全記録へ、ステップ1の「使う記録」（直近N件）設定を適用する */
+/* セッションの全記録へ、「使う記録」（期間）設定を適用する */
 function recentPoolOf(solves){
-var v = $("recentSelect").value;
-if (v === "all") return solves.slice();
-var n = parseInt(v, 10);
-return solves.slice(-n);
+return filterByPeriod(solves);
 }
 
 function renderCompList(comps){
@@ -2018,7 +2008,7 @@ var pks = getSessionsForEvent(selectedPb.eventId);
 if (pks.length) pbPoolLabel = "プール： " + pks.map(function(k){ return csTimerData[k].name;}).join("＋") + "／";
 }
 $("summarySentence").textContent =
-"直近" + pool.length + "件の記録（" + pbPoolLabel + "平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
+periodLabel() + "の記録 " + pool.length + "件（" + pbPoolLabel + "平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
 evName + "の" + parts.join("、") + "でした。" +
 (corr.on? " " + corrSummaryText(corr) + "で計算しています。": "");
 var corrNote = $("corrResultNote");
@@ -2042,6 +2032,7 @@ drawHistogram(pbRes.singleMetrics, selectedPb.singleCs / 100, "PB単発 " + fmtT
 lastResult = {
 kind: "pb",
 poolSize: pool.length,
+period: periodLabel(),
 corrOn: corr.on,
 corrText: corr.on? corrSummaryText(corr): "",
 pb: {
@@ -2081,6 +2072,10 @@ $("sec-input").scrollIntoView({ behavior: "smooth", block: "start"});
 return;
 }
 }
+if (pbPool.length < 5){
+showMsg(msg, "記録不足です。" + periodLabel() + "の記録が " + pbPool.length + " 件しかないため計算できません（5件以上必要です）。ステップ3の「使う記録」で期間を広げてください。", "err");
+return;
+}
 if (!pbPool.some(function(s){ return!s.dnf;})){
 showMsg(msg, "この種目のプールがすべてDNFのため計算できません。別の記録を入れてください。", "err");
 return;
@@ -2098,6 +2093,10 @@ var pool = selectedSolves();
 if (!pool.length ||!allSolves.length){
 showMsg(msg, "先にステップ1で記録を入れてください（ファイル・貼り付け・サンプルのいずれか）。", "err");
 $("sec-input").scrollIntoView({ behavior: "smooth", block: "start"});
+return;
+}
+if (pool.length < 5){
+showMsg(msg, "記録不足です。" + periodLabel() + "の記録が " + pool.length + " 件しかないため計算できません（5件以上必要です）。ステップ3の「使う記録」で期間を広げてください。", "err");
 return;
 }
 var okTimes = pool.filter(function(s){ return!s.dnf;}).length;
@@ -2128,7 +2127,7 @@ var pbRes = null;
 if (selectedPb){
 if (csTimerData){
 var mpb = getEventPool(selectedPb.eventId);
-if (mpb.length && mpb.some(function(s){ return!s.dnf;})){
+if (mpb.length >= 5 && mpb.some(function(s){ return!s.dnf;})){
 var pcorr = getCorrection(mpb);
 pbRes = simulatePB(effectivePool(mpb, pcorr), selectedPb);
 }
@@ -2148,7 +2147,7 @@ var evLabel = $("eventLabelInput").value.trim();
 var label = modeLabel(mode, cutoffN);
 $("bigCap").textContent = "目標 " + fmtTime(target) + " 以下（" + label + "）を達成する確率" + (currentComp? " — " + currentComp.name: "");
 $("summarySentence").textContent =
-"直近" + pool.length + "件の記録（平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
+periodLabel() + "の記録 " + pool.length + "件（平均 " + statsText(pool) + "）から10,000回シミュレーションした結果、" +
 (evLabel? evLabel + "で": "") + "目標 " + fmtTime(target) + "（" + label + "）を達成する確率は " + pct.toFixed(1) + "% でした。" +
 verdictText(main.prob) +
 (corr.on? " " + corrSummaryText(corr) + "で計算しています。": "");
@@ -2204,7 +2203,7 @@ sens.forEach(function(s){ sensRow("全体が " + s.shift.toFixed(1) + " 秒速�
 lastResult = {
 kind: "target",
 pct: pct, target: target, mode: mode, cutoffN: cutoffN,
-poolSize: pool.length, evLabel: evLabel,
+poolSize: pool.length, period: periodLabel(), evLabel: evLabel,
 compName: currentComp? currentComp.name: "",
 corrOn: corr.on,
 corrText: corr.on? corrSummaryText(corr): "",
@@ -2248,7 +2247,7 @@ plines.push("PB" + (lastResult.pb.avgFormat === "mo3"? "Mo3": "平均") + " " + 
 if (lastResult.pb.singleProb!== null && lastResult.pb.singleProb!== undefined)
 plines.push("PB単発 " + fmtTime(lastResult.pb.singleCs / 100) + " の更新確率: " + (lastResult.pb.singleProb * 100).toFixed(1) + "%（5試技中1回でも更新）");
 if (lastResult.corrOn && lastResult.corrText) plines.push(lastResult.corrText + "で計算");
-plines.push("直近" + lastResult.poolSize + "件の練習記録からモンテカルロ10,000回で推定");
+plines.push((lastResult.period || "全期間") + "の練習記録 " + lastResult.poolSize + "件からモンテカルロ10,000回で推定");
 return plines.join("\n");
 }
 var lines = [];
@@ -2265,7 +2264,7 @@ if (lastResult.pb.avgProb!== null && lastResult.pb.avgProb!== undefined)
 lines.push(lastResult.pb.eventName + " PB" + (lastResult.pb.avgFormat === "mo3"? "Mo3": "平均") + " " + fmtTime(lastResult.pb.avgCs / 100) + " の更新確率: " + (lastResult.pb.avgProb * 100).toFixed(1) + "%");
 }
 if (lastResult.corrOn && lastResult.corrText) lines.push(lastResult.corrText + "で計算");
-lines.push("直近" + lastResult.poolSize + "件の練習記録からモンテカルロ10,000回で推定");
+lines.push((lastResult.period || "全期間") + "の練習記録 " + lastResult.poolSize + "件からモンテカルロ10,000回で推定");
 return lines.join("\n");
 }
 $("copyBtn").addEventListener("click", function(){
