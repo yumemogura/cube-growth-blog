@@ -550,9 +550,9 @@ corrStatusOn: "補正中： {detail}",
 corrStatusOff: "補正はOFFです。WCA IDを入れてボタンを押すと、本番力スコア（PB or Fluke? 方式）を計算して全数値に適用します。",
 corrStatusNeedId: "WCA IDを入力すると補正ボタンが押せます。",
 corrComputing: "本番力スコアを計算中…（公式結果をWCA公開APIから取得しています）",
-corrNoFile: "本番力スコアの計算にはcsTimerファイルの読み込みが必要です（今日から14日間の練習記録と公式結果を比べます）。先にステップ1でファイルを読み込んでください。",
+corrNoFile: "本番力スコアの計算にはcsTimerファイルの読み込みが必要です（大会前14日間の練習記録と比べます）。先にステップ1でファイルを読み込んでください。",
 corrBadId: "WCA IDの形式が違うようです（例： 2025TAKA04）。IDを確認してください。",
-corrNoCells: "評価できる公式結果がありませんでした。今日から14日間の練習記録が不足している種目は対象外になります。補正はONにしませんでした。",
+corrNoCells: "評価できる公式結果がありませんでした。大会前14日間の練習記録が不足している種目は対象外になります。補正はONにしませんでした。",
 corrDone: "本番力スコアを計算して補正をONにしました（評価 {n} 件／全体スコア {s}）。一覧の全数値が補正後の値です。",
 corrFetchFail: "公式結果の取得に失敗しました。通信環境を確認するか、少し時間をおいて再試行してください。",
 corrScoreEvent: "PB or Fluke? スコア {s}（{ev}）", corrScoreOverall: "PB or Fluke? スコア {s}（全体）",
@@ -706,9 +706,9 @@ corrStatusOn: "Correction ON: {detail}",
 corrStatusOff: "Correction is OFF. Enter your WCA ID and press the correction button to compute your comp-day score (PB or Fluke? method) and apply it to every value.",
 corrStatusNeedId: "Enter a WCA ID to enable the correction button.",
 corrComputing: "Computing comp-day score… (fetching official results from the WCA public API)",
-corrNoFile: "Computing the comp-day score needs a csTimer file (it compares your official results against your practice from the last 14 days, counting back from today). Load a file in step 1 first.",
+corrNoFile: "Computing the comp-day score needs a csTimer file (it compares each official result against your practice in the 14 days before that competition). Load a file in step 1 first.",
 corrBadId: "That WCA ID format looks wrong (e.g. 2025TAKA04). Please check the ID.",
-corrNoCells: "No official results could be evaluated. Events without enough practice records in the last 14 days (counting back from today) are excluded. Correction was not turned on.",
+corrNoCells: "No official results could be evaluated. Events without enough practice records in the 14 days before a competition are excluded. Correction was not turned on.",
 corrDone: "Comp-day score computed and correction is ON ({n} evaluations / overall score {s}). All values in the list now use the corrected records.",
 corrFetchFail: "Failed to fetch official results. Check your connection or try again later.",
 corrScoreEvent: "PB or Fluke? score {s} ({ev})", corrScoreOverall: "PB or Fluke? score {s} (overall)",
@@ -1311,7 +1311,8 @@ $("wcaIdInput").addEventListener("input", function(){ corrFlash = null; updateCo
 $("wcaIdInput").addEventListener("change", function(){ updateCorrToggleUI(); updateCorrStatus();});
 
 /* ================= 本番力スコア（PB or Fluke? 方式） ================= */
-var FLUKE_KEY = "cutoff-chance-fluke-scores-v2"; /* v2: 練習窓を大会日基準から今日基準へ変更したため、旧方式のキャッシュは使わない */
+var FLUKE_KEY = "cutoff-chance-fluke-scores-v1"; /* 元の方式（大会前14日間）のキー。旧方式で保存されたスコアはそのまま使う */
+var FLUKE_LEGACY_KEYS = ["cutoff-chance-fluke-scores"]; /* 初期の無印キーで保存されたスコアも読み取れるようにする */
 var flukeData = null;
 function fmtScore(v){ return (v >= 0? "+": "") + v.toFixed(2);}
 function pctToScore(pct){
@@ -1323,8 +1324,11 @@ return -2;
 }
 function loadFlukeData(){
 try{
-var v = JSON.parse(localStorage.getItem(FLUKE_KEY) || "null");
-if (v && typeof v === "object" && v.events && typeof v.events === "object") flukeData = v;
+var keys = [FLUKE_KEY].concat(FLUKE_LEGACY_KEYS);
+for (var i = 0; i < keys.length; i++){
+var v = JSON.parse(localStorage.getItem(keys[i]) || "null");
+if (v && typeof v === "object" && v.events && typeof v.events === "object"){ flukeData = v; return;}
+}
 }catch(e){}
 }
 function saveFlukeData(){
@@ -1359,19 +1363,34 @@ if (ALL_EVENT_IDS.indexOf(evId) < 0) row(eventName(evId), flukeData.events[evId]
 var when = flukeData.computedAt? new Date(flukeData.computedAt): null;
 $("flukeMeta").textContent = t("flukeMeta", { id: flukeData.wcaId || "", when: when && isFinite(when.getTime())? when.toLocaleString(lang === "ja"? "ja-JP": "en-US"): "" });
 }
-function evaluateFluke(results){
+/* 大会開始日の 00:00（ローカル）を秒で返す。日付が取れなければ null */
+function compDayStartSec(comp){
+if (!comp) return null;
+var raw = comp.start_date || comp.startDate || "";
+var m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if (m) return Math.floor(new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime() / 1000);
+var t = Date.parse(raw);
+if (!isFinite(t)) return null;
+var d = new Date(t);
+return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000);
+}
+function evaluateFluke(results, compDates){
 var perEvent = {};
 var all = [];
-/* 練習窓は「今日から14日間」で固定する（選んだ大会や過去の大会の日付からは数えない）。
-   「使う記録」の期間フィルタ（filterByPeriod）と同じ定義：今日の始まりから13日前の始まりまで */
-var nowD = new Date();
-var todayStartSec = Math.floor(new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime() / 1000);
-var winStart = todayStartSec - 13 * 86400;
-var winEnd = todayStartSec + 86400;
+/* PB or Fluke? 本家の方式：評価窓は各公式大会ごとに「大会前14日間」で固定する。
+   窓は大会日の14日前 00:00 〜 大会日前日いっぱい（大会日 00:00 未満）。
+   「使う記録」の期間フィルタ（今日基準）とは別物で、そちらは変えない */
+compDates = compDates || {};
 results.forEach(function(r){
 if (!r) return;
 var evId = r.event_id;
 if (!evId || PB_SKIP_EVENTS[evId]) return;
+var compId = r.competition_id;
+if (!compId ||!(compId in compDates)) return;
+var dayStart = compDates[compId];
+if (typeof dayStart!== "number" ||!isFinite(dayStart)) return;
+var winStart = dayStart - 14 * 86400;
+var winEnd = dayStart;
 var pool = getMergedSolvesForEvent(evId);
 if (!pool.length) return;
 var win = pool.filter(function(s){
@@ -1421,6 +1440,36 @@ var overall = null;
 if (all.length){ var s2 = 0; all.forEach(function(v){ s2 += v;}); overall = s2 / all.length;}
 return { events: events, overall: overall, totalCells: all.length};
 }
+function fetchCompDates(id, results){
+/* 大会前14日間の窓を決めるため、出場した大会の開催日を competitions API から取得する（元の方式） */
+return fetch("https://www.worldcubeassociation.org/api/v0/persons/" + encodeURIComponent(id) + "/competitions")
+.then(function(r){
+if (!r.ok) throw new Error("http " + r.status);
+return r.json();
+})
+.then(function(comps){
+var map = {};
+(Array.isArray(comps)? comps: []).forEach(function(c){
+if (c && c.id){ var s = compDayStartSec(c); if (s!== null) map[c.id] = s;}
+});
+return map;
+})
+.catch(function(){
+/* 一覧で取れなければ、結果に登場する大会だけを個別に取得する */
+var ids = {};
+results.forEach(function(r){ if (r && r.competition_id) ids[r.competition_id] = true;});
+var keys = Object.keys(ids);
+return Promise.all(keys.map(function(cid){
+return fetch("https://www.worldcubeassociation.org/api/v0/competitions/" + encodeURIComponent(cid))
+.then(function(r){ return r.ok? r.json(): null;})
+.catch(function(){ return null;});
+})).then(function(list){
+var map = {};
+list.forEach(function(c, i){ if (c){ var s = compDayStartSec(c); if (s!== null) map[keys[i]] = s;}});
+return map;
+});
+});
+}
 function computeFlukeScores(id){
 setCorrFlash(t("corrComputing"), "info");
 return fetch("https://www.worldcubeassociation.org/api/v0/persons/" + encodeURIComponent(id) + "/results")
@@ -1431,12 +1480,13 @@ return r.json();
 })
 .then(function(results){
 var list = Array.isArray(results)? results: [];
-/* 練習窓は今日基準なので、大会ごとの開催日を取得する必要はない */
-var out = evaluateFluke(list);
+return fetchCompDates(id, list).then(function(compDates){
+var out = evaluateFluke(list, compDates);
 flukeData = { wcaId: id, computedAt: new Date().toISOString(), overall: out.overall, events: out.events};
 saveFlukeData();
 renderFlukeResult();
 return out;
+});
 });
 }
 
