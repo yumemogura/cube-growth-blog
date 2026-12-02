@@ -435,7 +435,8 @@ footer .related a:hover{text-decoration:underline}
 <footer id="footerBlock">
 <h3 data-i18n="footerHead">計算方法と注意</h3>
 <p data-i18n="footerCalc">確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。</p>
-<p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。</p>
+<p data-i18n="footerPrivacy">入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストと、アクセス件数・利用回数の計測のためのGoatCounterへの件数送信だけです。読み込んだ記録データそのものは送信されません。</p>
+<p data-i18n="footerAnalytics">アクセス件数と利用回数の計測に GoatCounter を使っています。個人を特定する情報や、読み込んだ記録データは送信されません。</p>
 <p data-i18n="footerNote">このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。</p>
 <div class="related">
 <h3 data-i18n="relatedHead">関連サイト</h3>
@@ -448,6 +449,16 @@ footer .related a:hover{text-decoration:underline}
 
 <script>
 "use strict";
+/* ================= アクセス計測（GoatCounter） ================= */
+/* 表示回数は GoatCounter の標準スクリプトが数える。ここは実行回数などのイベント専用。
+   広告ブロッカー等で goatcounter が読み込まれていない場合は何もしない（エラーにしない）。 */
+function gcTrack(path, title){
+try{
+if (window.goatcounter && typeof window.goatcounter.count === "function"){
+window.goatcounter.count({ path: path, title: title, event: true });
+}
+}catch(e){}
+}
 /* ================= 言語（バイリンガル） ================= */
 var LANG_KEY = "cutoff-chance-lang";
 var lang = "ja";
@@ -503,7 +514,8 @@ sensColShift: "記録プールの補正", sensColProb: "達成確率", sensColDi
 copyBtn: "結果テキストをコピー", copyNote: "選択中の種目の要約をコピーします。",
 footerHead: "計算方法と注意",
 footerCalc: "確率は、乱数シミュレーションではなく、あなたの実績そのものから決定的に計算します。単発系（カットオフ・PB単発）は、対象の記録のうち目標を満たす割合 p を実測し、k試技で1回以上当たる確率を 1−(1−p)^k で正確に計算します。平均系（Ao5・Mo3・PB平均）は、記録を時系列に並べ、実際に連続する5ソルブ（Mo3は3ソルブ）の平均をすべて計算して、目標を満たす割合を確率とします。同じ記録・同じ条件なら、何度計算しても必ず同じ結果になります。PB更新は「PBより速い（未満）」場合のみ数え、同タイムは含みません。記録が5件未満（平均系はウィンドウ5個未満）の種目は「記録不足」として計算しません。あくまで過去の練習記録に基づく目安であり、当日のコンディションやスクランブルは反映されません。予想順位は、全員が公式PB平均どおりの結果を出したと仮定した順位です。PB更新確率は、重なり合うスライド窓から数えた経験率をもとにした近似です（窓同士は独立ではありません）。",
-footerPrivacy: "入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストだけです。",
+footerPrivacy: "入力した記録とお気に入り（大会）、入力したWCA ID、本番強さ補正の設定と自動計算した本番力スコアは、すべてこのブラウザの中だけに保存され、サーバーには送信・保存されません。保存にはこの端末のlocalStorageを使います。外部と通信するのは、大会情報・公式PB・公式結果を取得するときのWCA公式API（www.worldcubeassociation.org）への取得リクエストと、アクセス件数・利用回数の計測のためのGoatCounterへの件数送信だけです。読み込んだ記録データそのものは送信されません。",
+footerAnalytics: "アクセス件数と利用回数の計測に GoatCounter を使っています。個人を特定する情報や、読み込んだ記録データは送信されません。",
 footerNote: "このツールはファンメイドの非公式ツールであり、World Cube Association（WCA）とは関係ありません。大会の正式なカットオフ・進出条件は、各大会の公式ページでご確認ください。",
 /* dynamic */
 langBtn: "English", favLoad: "読み込む", favRemove: "外す",
@@ -663,7 +675,8 @@ sensColShift: "Pool adjustment", sensColProb: "Chance", sensColDiff: "Change",
 copyBtn: "Copy result text", copyNote: "Copies a summary of the selected event.",
 footerHead: "How it works & notes",
 footerCalc: "Probabilities are computed deterministically from your actual records — no random simulation. For single-based targets (cutoff, PB single), we measure the share p of records meeting the target and compute the exact chance of hitting it at least once in k attempts: 1−(1−p)^k. For average-based targets (Ao5, Mo3, PB average), we slide over your time-ordered records, compute every real Ao5/Mo3, and use the share that meets the target. Same records and settings always give the same result. A PB counts as updated only when strictly faster (below the PB); equal times do not count. Events with fewer than 5 records (or fewer than 5 average windows) are shown as “Not enough records” and are not computed. This is an estimate from past practice only; it does not reflect your condition or scrambles on the day. Predicted rankings assume everyone matches their official PB average. PB update chances are an approximation based on empirical rates counted from overlapping sliding windows (the windows are not independent of each other).",
-footerPrivacy: "Your records, favorite competitions, WCA ID, correction settings and computed comp-day scores are stored only in this browser and are never sent to or stored on a server. Storage uses this device's localStorage. The only external requests are GET requests to the official WCA API (www.worldcubeassociation.org) for competition data, official PBs and official results.",
+footerPrivacy: "Your records, favorite competitions, WCA ID, correction settings and computed comp-day scores are stored only in this browser and are never sent to or stored on a server. Storage uses this device's localStorage. The only external requests are GET requests to the official WCA API (www.worldcubeassociation.org) for competition data, official PBs and official results, plus count-only requests to GoatCounter to measure page views and usage counts. Your record data itself is never sent.",
+footerAnalytics: "Page views and usage counts are measured with GoatCounter. No personally identifying information and none of your loaded record data are sent.",
 footerNote: "This is an unofficial fan-made tool and is not affiliated with the World Cube Association (WCA). Always check official cutoffs and advancement conditions on each competition's official page.",
 langBtn: "日本語", favLoad: "Load", favRemove: "Remove",
 favAddLabel: "Add to favorites", favDelLabel: "Remove from favorites",
@@ -945,6 +958,7 @@ csTimerData = sessions;
 looseSolves = [];
 renderMappingUI();
 showMsg(msg, t("fileLoaded", { n: keys.length }), "ok");
+gcTrack("pb-chance/file-load", "PB Chance: file load");
 if (currentComp) renderOverview();
 }catch(e){
 showMsg(msg, t("fileBad"), "err");
@@ -1017,6 +1031,7 @@ csTimerData = null;
 looseSolves = res.solves;
 renderMappingUI();
 showMsg(msg, t("pasteLoaded", { n: res.solves.length }) + (res.skipped? t("pasteSkipped", { n: res.skipped }): ""), "ok");
+gcTrack("pb-chance/file-load", "PB Chance: file load (paste)");
 if (currentComp) renderOverview();
 });
 $("sampleBtn").addEventListener("click", function(){
@@ -2318,6 +2333,7 @@ selectedEventId = currentWcifEvents.length? currentWcifEvents[0].eventId: null;
 hypoCustomByEvent = {};
 histModeByEvent = {};
 renderOverview();
+if (currentWcifEvents.length) gcTrack("pb-chance/run", "PB Chance: run");
 $("sec-result").scrollIntoView({ behavior: "smooth", block: "start"});
 }
 
@@ -2836,5 +2852,7 @@ lastWinW = window.innerWidth;
 if (currentComp) renderOverview();
 });
 </script>
+<script data-goatcounter="https://takahashi-cube.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
